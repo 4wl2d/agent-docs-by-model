@@ -76,6 +76,13 @@ class ScanTest(unittest.TestCase):
         self.assertEqual({e["status"] for e in report["hosts"].values()}, {"absent"})
         self.assertEqual(report["projects"], [])
 
+    def test_known_store_without_a_reader_is_named(self):
+        (self.home / ".local/share/opencode").mkdir(parents=True)
+        report = scan.scan()
+        self.assertEqual(report["hosts"]["opencode"]["status"], "error")
+        self.assertIn("no reader", report["hosts"]["opencode"]["note"])
+        self.assertNotIn("opencode", scan.scan(hosts=["codex"])["hosts"])
+
     def test_large_transcript_is_sampled_and_says_so(self):
         filler = [stores.claude_line("claude-opus-5-6", self.app, text="x" * 4000)] * 900
         stores.write(self.home / ".claude/projects/app/big.jsonl",

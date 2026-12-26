@@ -28,7 +28,7 @@ For one doc use `write-agent-docs`, for one skill `write-agent-skill`, for a new
 Do every step, in this order. A step is done when you have seen its result.
 
 1. Set `REPO`. If this skill was started from a checkout of its repository, use that. Otherwise clone `https://github.com/4wl2d/agent-docs-by-model` into a new temporary folder. Result: `python3 REPO/tools/agent_docs.py --help` prints the commands (it needs Python 3.9 or later and git).
-2. Use a path from the prompt as it is. Only for projects given by name, run `python3 REPO/tools/agent_docs.py scan --all`. Result: a path for each project.
+2. Use a path from the prompt as it is. If `plan` warns that it is only a folder inside a repository, ask first, because the docs are for the whole repository; `PATH` is then that repository. Only for projects given by name, run `python3 REPO/tools/agent_docs.py scan --all`. Result: a path for each project.
 3. Run `python3 REPO/tools/agent_docs.py plan` with `--project PATH` or `--all`. "Recent" is 30 days. If the prompt gives another period, add `--days N` to every `scan`, `plan` and `install`, because `install` reads the sessions again. Result: each project has a line `HOST: VARIANT`. Use this choice.
    - `Left out`: the folders below this line are not git repositories. Leave them alone and name them in the report.
    - `no sessions here`: add the `--variant HOST=VARIANT` options that this line prints to `install`.

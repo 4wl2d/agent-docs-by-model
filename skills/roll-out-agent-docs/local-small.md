@@ -22,7 +22,7 @@ Replace REPO and PROJECT with full paths. Put quotes around a path that contains
 
 1. REPO is the folder that holds `tools/agent_docs.py`. If you do not have it, run `cd "$(mktemp -d)" && git clone https://github.com/4wl2d/agent-docs-by-model && cd agent-docs-by-model && pwd`. The last line is REPO. If this fails, ask the user for a folder with a checkout.
 
-2. If the user gave one or more paths, the first is PROJECT. If the user means this project, run `git rev-parse --show-toplevel`. PROJECT is the path that it prints, or your folder if it prints an error. If the user gave names or wants all projects, run `python3 REPO/tools/agent_docs.py scan --all | grep "^/"`. Show the list, ask which one to do now, and wait. Folders marked `(folder)` are not in git, so do one only if the user names it.
+2. If the user gave one or more paths, the first is PROJECT. If `git -C PROJECT rev-parse --show-toplevel` prints another path, ask if the user means that whole repository; after a yes, that is PROJECT. If the user means this project, run `git rev-parse --show-toplevel`. PROJECT is the path that it prints, or your folder if it prints an error. If the user gave names or wants all projects, run `python3 REPO/tools/agent_docs.py scan --all | grep "^/"`. Show the list, ask which one to do now, and wait. Folders marked `(folder)` are not in git, so do one only if the user names it.
 
 3. Run this one command:
 
@@ -37,7 +37,7 @@ Replace REPO and PROJECT with full paths. Put quotes around a path that contains
 | `no sessions here` | nothing was installed. Add the `--variant` options that this line shows to the `install` part, and run that part. If it shows only `--variant HOST=VARIANT`, ask the user for the host and the model; `python3 REPO/tools/agent_docs.py which --model MODEL` prints the variant |
 | `copies are in`, `placed by name only`, `skipped as rare`, `could not be read`, `kept`, `for the user:`, `problem:` or `skill(s) of its own` | keep the line for the report |
 
-4. Open `PROJECT/AGENTS.md`. Fill the slots, which are the texts in double braces:
+4. Open `PROJECT/AGENTS.md`. If step 3 did not print `wrote AGENTS.md`, its lines are the project's own: delete none of them. Fill the slots, which are the texts in double braces:
 
 - project name: the name of the folder
 - one sentence: the first sentence of the README
@@ -57,7 +57,7 @@ Last command:
 
     python3 PROJECT/.agents/tools/sync.py; python3 REPO/tools/agent_docs.py check --project PROJECT; git -C PROJECT status --short
 
-It is right when it prints `0 error(s)`. If it names a slot, delete that line and run it again. It names five slots for each file and counts the rest. Put any other error under `Open`. If it prints `not found in the new docs`, copy the line into the report. Leave `not converted`, because step 5 covers it. Compare the git lines with step 3: new lines may name only the files from limit 1. `REPO/format/docs.md` explains the format; open it only if you do not understand an error.
+It is right when it prints `0 error(s)`. If it names a slot, delete that line and run it again. If the line is the project's own, put the error under `Open` instead. It names five slots for each file and counts the rest. Put any other error under `Open`. If it prints `not found in the new docs`, copy the lines below it into the report. Leave `not converted`, because this session converts no skill. Compare the git lines with step 3: new lines may name only the files from limit 1. `REPO/format/docs.md` explains the format; open it only if you do not understand an error.
 
 Then write the report. Copy into it:
 

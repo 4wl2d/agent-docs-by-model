@@ -46,7 +46,7 @@ Not for README files and other text for people. A repeatable procedure is a skil
    - If a slot asks for a decision that the project has not made, such as when a new test is needed, write the smallest usual answer. Name it in the report as your choice, for the user to confirm.
    - Repeat no project fact except the check commands, and do not loosen anything under `Ask first`.
 6. **Check.** Run `python3 .agents/tools/sync.py`, then `python3 .agents/tools/check.py`. Fix each error and run both again. If the same error is still there after three different fixes, stop and report it. Fix each warning, or explain it in the report. Two cases are different:
-   - A `problem:` line names a link, or a file that someone else wrote or changed. Carry its content into `AGENTS.md`, the model notes or `.agents/skill-sources/`. Delete it only if git can bring it back or the user agrees, then run both again.
+   - A `problem:` line names a link, or a file that someone else wrote or changed. Carry its content into `AGENTS.md`, the model notes or `.agents/skill-sources/`. Delete it only if git can bring it back or the user agrees, then run both again. With a link, delete only the link, and only if the line says `delete the link`; otherwise ask first.
    - One of the project's own skills has `no version for` a model: leave the error and report it. It is work for `write-agent-skill`.
 
 To change one rule or command in an installed project: do step 2 (for a line in the notes, also read that model's guide), check the new text against the code or by running the command, edit its line, and do step 6.

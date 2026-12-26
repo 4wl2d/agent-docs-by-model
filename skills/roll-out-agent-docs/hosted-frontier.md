@@ -7,7 +7,7 @@ description: "Install agent docs and skills for the models in use. Use when aske
 
 **Result:** every project in scope has an `AGENTS.md` in the shared format, notes for each model used there, and its skills in a version for each of those models. The user has a report.
 
-**Proof:** `python3 REPO/tools/agent_docs.py check --project PATH` ends with `0 error(s)` for every project, and `git status` there shows no new changes outside the files under Limits. Each line it prints as `not found in the new docs` or `not converted` is put right, or named in the report with the reason.
+**Proof:** `python3 REPO/tools/agent_docs.py check --project PATH` ends with `0 error(s)` for every project, and `git status` there shows no new changes outside the files under Limits. Each line it lists as `not found in the new docs` or `not converted` is put right, or named in the report with the reason.
 
 `REPO` is a checkout of the repository this skill comes from. If you started from a checkout, use it. Otherwise clone `https://github.com/4wl2d/agent-docs-by-model` into a new temporary folder. The tools need Python 3.9 or later and git.
 
@@ -23,7 +23,7 @@ Not for a single doc line (`write-agent-docs`), a single skill (`write-agent-ski
 
 ## Scope and variants
 
-The prompt sets the scope. "This project" is the current folder, also if that is a worktree. A path that the user gives is used as it is. For a name, take the path from `scan --all`: ask if it matches several, and report a name that matches none. "All projects" is what `plan --all` lists. It also names the folders that it leaves out because they are not git repositories. Leave those alone and list them in the report.
+The prompt sets the scope. "This project" is the current folder, also if that is a worktree. A path that the user gives is used as it is. If `plan` warns that it is only a folder inside a repository, ask first, because the docs are for the whole repository; `PATH` is then that repository. For a name, take the path from `scan --all`: ask if it matches several, and report a name that matches none. "All projects" is what `plan --all` lists. It also names the folders that it leaves out because they are not git repositories. Leave those alone and list them in the report.
 
 "Recent" is 30 days. For another period give `--days N` to `scan`, `plan` and `install`, because each reads the threads again.
 

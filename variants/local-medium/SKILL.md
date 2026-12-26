@@ -37,7 +37,7 @@ Run the commands in the project folder.
 
 {{Delete this line if every step is needed.}} For {{the simple case}}, skip step {{number}}.
 
-{{Delete this line if there is no reference file.}} If {{the case that needs more detail}}, read `{{.agents/skill-sources/SKILL-NAME/references/FILE.md}}`.
+{{Delete this line if there is no reference file.}} If {{the case that needs more detail}}, read `{{path from the project root: .agents/skill-sources/SKILL-NAME/references/FILE.md}}`.
 
 If you are not sure about a flag, run the command with `--help`.
 

@@ -18,7 +18,7 @@
 8. **Limits.** Change agent docs only. If the docs show that the code or CI is wrong, report it. If `check.py` says that one of the project's own skills has no version for a model, that is work for `write-agent-skill`; report it.
 9. **No empty shells.** A deleted line takes the heading, introduction or reference with it that has no content without it.
 10. **A refused write is not worked around.** Codex's default sandbox makes `.agents/` read-only; ask for approval to run the step outside the sandbox.
-11. **A `problem:` line** of `sync.py` says what to do. For a file that someone else wrote or changed, or a link, carry its content into the sources and delete it only if git can bring it back or the user agrees; then sync again.
+11. **A `problem:` line** of `sync.py` says what to do. For a file that someone else wrote or changed, carry its content into the sources and delete it only if git can bring it back or the user agrees. Delete a link, never what is behind it, on the same terms and only if the line says `delete the link`; any other line about a link is a question for the user, even if git holds the link. Then sync again.
 
 A version for a light or local model may list a rule that looks false or stands twice in the report instead of removing it.
 

@@ -49,7 +49,7 @@ Behaviour, limits, frontmatter fields, scripts and references carry over. A fiel
 1. In step 4, copy the old scripts and references into the source folder. Only `scripts/`, `references/`, `assets/` and `agents/` reach the hosts, so other files go into one of them, and the text gets the new path.
 2. After step 6, compare the old text with the contract and the versions, line by line. Add what is missing.
 3. Check that the old folder is committed: `git status --short --ignored OLD_FOLDER` prints nothing, and `git ls-files OLD_FOLDER` lists its files. If one of the two is not so, ask the user before the next step. If the user says no, remove the new sources, keep the old skill and say so in the report.
-4. Delete the old folder, and any host folder that is only a link to it. A folder whose host is not in `.agents/agent-docs.json`, such as `.claude/skills/` without Claude Code, stays after the conversion, because nothing writes the skill there again. `plan` says so next to its name. Name the folder in the report. Go on with step 7, and compare the generated skill with the old text in git.
+4. Delete the old folder, and any host folder that is only a link to it. A folder or link whose host is not in `.agents/agent-docs.json`, such as `.claude/skills/` without Claude Code, stays after the conversion, because nothing writes the skill there again. If such a link leads nowhere now, point it to the generated folder. `plan` says so next to its name. Name the folder in the report. Go on with step 7, and compare the generated skill with the old text in git.
 
 ## Report
 

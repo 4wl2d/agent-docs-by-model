@@ -28,7 +28,7 @@ Do each step first and describe it afterwards.
 1. Set `REPO`. If this skill was started from a checkout of its repository, use that. Otherwise clone `https://github.com/4wl2d/agent-docs-by-model` into a new temporary folder. It needs Python 3.9 or later and git.
 2. Take the scope from the prompt.
    - "This project": the current folder, also if that is a worktree.
-   - Named projects: if the prompt gives a path, use it. For a name, take the path from `python3 REPO/tools/agent_docs.py scan --all`. If it matches several, ask. If it matches none, report it.
+   - Named projects: if the prompt gives a path, use it. If `plan` warns that it is only a folder inside a repository, ask first, because the docs are for the whole repository; `PATH` is then that repository. For a name, take the path from `python3 REPO/tools/agent_docs.py scan --all`. If it matches several, ask. If it matches none, report it.
    - "All projects": what `plan --all` lists. Leave the folders under its line `Left out` alone and name them in the report.
 3. Run `python3 REPO/tools/agent_docs.py plan` with `--project PATH` or `--all`. "Recent" is 30 days. For another period, add `--days N` to every `scan`, `plan` and `install`, because `install` reads the sessions again. Use the variants it picks, and act on these lines:
    - `no sessions here`: add the `--variant HOST=VARIANT` options that this line prints to `install`.

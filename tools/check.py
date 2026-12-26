@@ -27,7 +27,8 @@ PORTABLE_KEYS = {"name", "description", "license", "compatibility", "metadata", 
 EVERYWHERE = {"git", "gh", "python3", "ls", "cat", "tail", "head", "grep", "rg"}     # not a project's own commands
 SKIP_DIRS = {".git", "node_modules", "build", "dist", "target", "vendor", ".venv", "venv", "Pods"}
 
-SLOT = re.compile(r"\{\{.+?\}\}", re.S)
+# A slot has a letter right after the braces; `{{ value }}` and `${{ value }}` belong to template languages.
+SLOT = re.compile(r"(?<!\$)\{\{(?=[^\W\d_]).+?\}\}", re.S)
 SHOUT = re.compile(r"\b(MUST|NEVER|ALWAYS|IMPORTANT|CRITICAL|WARNING|DO NOT)\b")
 PERSONA = re.compile(r"^\W*you are (a|an|the) ", re.I | re.M)
 THINKING = re.compile(r"think (step by step|very carefully|hard)|explain your (thinking|reasoning)", re.I)
@@ -69,7 +70,7 @@ def check_wording(report: Report, where: str, text: str, local: bool) -> None:
     prose = without_code(text)
     slots = sorted(set(SLOT.findall(text)))
     for slot in slots[:5]:
-        report.error(where, f"unfilled slot {' '.join(slot.split())[:70]}")
+        report.error(where, f"unfilled slot {' '.join(slot.split())[:70]} (if it belongs to a template language, put a space after the braces)")
     if len(slots) > 5:
         report.error(where, f"{len(slots) - 5} more unfilled slots")
     for pattern in BLOCKED:
@@ -175,6 +176,9 @@ def check_core(report: Report, root: Path, local: bool) -> None:
     chain = len(text.encode())
     for nested in nested_docs(root):
         name = nested.relative_to(root)
+        if not nested.is_file():
+            report.error(name, "is a link to a missing file")
+            continue
         inner = nested.read_text(encoding="utf-8", errors="replace")
         if len(inner) > 8_000:
             report.warn(name, f"{len(inner)} characters; the target for a nested file is 8,000")
@@ -244,8 +248,11 @@ def check_skill_text(report: Report, where: str, folder: str, text: str, local: 
         return report.error(where, "no frontmatter; the first line has to be ---")
     if name != folder:
         report.error(where, f"name '{name}' differs from the folder '{folder}'")
-    if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", name) or len(name) > NAME_CHARS:
-        report.error(where, "the name needs lowercase words joined by single hyphens, 64 characters at most")
+    if len(name) > NAME_CHARS:
+        report.error(where, f"the name has {len(name)} characters; hosts take {NAME_CHARS} at most")
+    if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", name):
+        report.warn(where, "a name is lowercase words joined by single hyphens, and some hosts skip others; "
+                           "correct it in a new skill, report it for a converted one")
     if "-" not in name:
         report.warn(where, "a one-word name does not state a task; Codex shows the model only names")
     keys = set(re.findall(r"^([\w-]+):", head, re.M))
@@ -309,7 +316,8 @@ def check_skills(report: Report, root: Path, config: dict) -> None:
 
 def check_ignored(report: Report, root: Path, config: dict) -> None:
     """Files that git ignores never reach another checkout."""
-    names = ["AGENTS.md", ".agents/agent-docs.json", *config.get("generated", {}), *(["CLAUDE.md"] if "claude-code" in config["hosts"] else [])]
+    ours = (p for p in sorted((root / ".agents").rglob("*")) if p.is_file() and "__pycache__" not in p.parts)
+    names = ["AGENTS.md", *(p.relative_to(root).as_posix() for p in ours), *config.get("generated", {}), *(["CLAUDE.md"] if "claude-code" in config["hosts"] else [])]
     try:
         run = subprocess.run(["git", "-C", str(root), "check-ignore", "--", *names], capture_output=True, text=True)
     except FileNotFoundError:

@@ -29,7 +29,7 @@ The user's request wins over this file. README files and other text for people a
 - Run each command you list, or write "not run" and the reason next to it. Do not run a slow, paid or destructive command just to check it, and do not replace it with another that has the same effect.
 - If the project has no check command yet, write under `Commands` "No check command yet. Add it here with the first test." Keep the line about the report under `Done`, and leave the part about the check out of the notes.
 - Leave the marked blocks in `AGENTS.md` and `CLAUDE.md` alone, and the files under `generated` in `.agents/agent-docs.json`. `sync.py` writes them again. If the check reports an error, fix the source text, not the check.
-- A `problem:` line of `sync.py` names a link, or a file that someone else wrote or changed. Carry its content into `AGENTS.md`, the model notes or `.agents/skill-sources/`. Delete it only if git can bring it back or the user agrees, because it would be lost otherwise. Then sync again.
+- A `problem:` line of `sync.py` names a link, or a file that someone else wrote or changed. Carry its content into `AGENTS.md`, the model notes or `.agents/skill-sources/`. Delete it only if git can bring it back or the user agrees, because it would be lost otherwise. Then sync again. With a link, delete only the link, and only if the line says `delete the link`; otherwise ask first.
 - Write for the model that will read the notes. It may need steps that you would leave out.
 - Use the wording of the format in these files: its headings, `condition: file` lines, and limits that say "do not". Your usual writing style applies to the report.
 

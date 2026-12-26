@@ -47,6 +47,8 @@ The starting assumption was that every model needs its own version. The sources 
 - **`kimi-for-coding` with K3.** The id is an alias that the vendor repoints, so nothing can be tuned to it. K3.1 Pro and K3.2 Flash do not share it: they are a newer flagship and a small model, and K3's corrections are not known to hold for them.
 - **Qwen3.8-27B with Muse Glimmer 1.5.** Same size class. The studies on rule count and step count tested other open models of about this size, neither of these two, so equal limits are an inference. Their chat templates break on different words, and the text avoids both sets.
 
+Other versions of a family are placed by name and level only, such as GPT mini and nano with Luna, and other GPT-5 models with Sol. Nobody has checked them; `plan` reports them as `placed by name only`.
+
 The `hosted-frontier` skills are close to the Opus skills word for word, because both are written for a frontier reader and leave the method open. They are separate files, so that a correction for Opus does not reach another vendor's model.
 
 These reasons are in `why` in the registry, so `which` can print them. Nobody has published a head-to-head test of these pairs on agent docs. If one member of a pair keeps failing where the other succeeds, split them.

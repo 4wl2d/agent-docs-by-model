@@ -41,6 +41,7 @@ If there are several projects, write the list to a file in a new temporary folde
    - `no sessions here`: the line ends with `--variant` options for the models used most on this machine. Add all of them to the command in item 3. If it shows only `--variant HOST=VARIANT`, ask the user for the host and model. `python3 REPO/tools/agent_docs.py which --model MODEL` prints the variant.
    - `placed by name only`, `skipped as rare` or `could not be read`: copy the line into the report and go on.
    - `not a project`: report it and take the next project.
+   - `only a folder inside`: ask if the user means the whole repository. After a yes, that is `PATH`.
 3. Run `python3 REPO/tools/agent_docs.py install --project PATH`. It keeps text that is already there.
    - `kept`: someone changed that file. Leave it and report it.
    - `copies are in`, `for the user:` or `not in this repository any more`: copy the line into the report.
@@ -50,7 +51,7 @@ If there are several projects, write the list to a file in a new temporary folde
    - `is a link to`, and `nothing was installed`: ask the user if `AGENTS.md` may become a real file with the same text, and take the next project meanwhile. After a yes, run `cp PATH/AGENTS.md PATH/AGENTS.tmp && mv PATH/AGENTS.tmp PATH/AGENTS.md` and repeat this item.
 4. Fill the docs: follow `REPO/skills/write-agent-docs/hosted-light.md` from its step 2, in `PATH`. The format is `REPO/format/docs.md`. Existing rules move to their section and stay. Do not change other docs of the project. Text that would fit better there stays in `AGENTS.md`, and the report suggests the move. A command goes in after it ran, or with "not run" next to it. Do not run a slow, paid or destructive one just to check it.
 5. Convert the skills that `plan` lists after `skill(s) of its own`:
-   - `(link to FOLDER)`, and FOLDER is in the list too: it is the same skill under a second name. Convert it once, and delete the link together with the old folder.
+   - `(link to FOLDER)`, and FOLDER is in the list too: it is the same skill under a second name. Convert it once. Delete the link with the old folder, unless it says `this link stays`.
    - `(link to a place outside the project)`, or the skill is part of a submodule, or a plugin or lock file names it: another tool updates it. Leave it and report it.
    - Any other, also one whose `folder stays`: follow `REPO/skills/write-agent-skill/hosted-light.md` from its step 2, in `PATH`.
    - None listed: go on. Write no new skills here. If you saw a procedure that meets the conditions in `REPO/format/skills.md`, suggest it in the report.

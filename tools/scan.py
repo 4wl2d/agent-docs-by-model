@@ -350,6 +350,15 @@ READERS = {
 }
 
 
+# Stores that are known but that no reader covers: scan and plan have to say so where one exists.
+NO_READER = {
+    "cline": ".cline",
+    "copilot": ".copilot/session-state",
+    "gemini-cli": ".gemini/tmp",
+    "opencode": ".local/share/opencode",
+}
+
+
 # --- folders to projects -----------------------------------------------------
 
 TEMP_ROOTS = ("/tmp/", "/private/tmp/", "/private/var/", "/var/", f"{tempfile.gettempdir()}/")
@@ -470,6 +479,9 @@ def scan(days: int = 30, hosts: Optional[List[str]] = None, full: bool = False,
         named = [u for u in found if u.model.strip().lower() not in NOT_MODELS]
         report_hosts[name] = HostReport(status="ok", sessions=len({u.session for u in named}), note=note)
         uses += named
+    for name, folder in NO_READER.items():
+        if (HOME / folder).is_dir() and (not hosts or name in hosts):
+            report_hosts[name] = HostReport(status="error", note="it was used on this machine, but there is no reader for it yet, so its models are not counted")
 
     projects = Projects()
     # First, so that the named projects' remotes are known when deleted worktrees are placed.

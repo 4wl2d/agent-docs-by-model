@@ -64,7 +64,7 @@ description: "Write release notes for a tagged version. Use after a tag is creat
 ---
 ```
 
-- `name` equals the folder name: lowercase words joined by hyphens, 64 characters at most, **a verb and an object**. Codex shows the model only names, so the name alone must say what the task is.
+- `name` equals the folder name: lowercase words joined by hyphens, 64 characters at most, **a verb and an object**. Codex shows the model only names, so the name alone must say what the task is. An existing skill keeps its name, because people call it by that; `check.py` then gives a warning, which goes into the report.
 - `name` is unique across personal and project skills. Hosts disagree on which one wins, and some list both.
 - `description`: 250 characters at most, in quotes. What it does comes first, then "Use when". The first 57 characters must make sense alone, because Hermes shows no more; Kimi cuts at 250.
 - Only `name`, `description`, `license`, `compatibility`, `metadata` and `allowed-tools` are portable. No host reads a field that says which model a skill is for. All versions of a skill have the same fields besides the description.

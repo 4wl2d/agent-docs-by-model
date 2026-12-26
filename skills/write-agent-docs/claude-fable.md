@@ -28,7 +28,7 @@ Not for README files and other text for people. A repeatable procedure is a skil
 - Before adding a caution, look for one on the same subject and change that one. Cautions that pile up make some models ask for approval they do not need.
 - An entry under `Ask first` names one action and its effect. If a routine step looks similar, say there that it needs no approval.
 - If a write is refused, ask for approval to run that step outside the sandbox. Files put anywhere else are not loaded.
-- A `problem:` line of `sync.py` names a link, or a file that someone else wrote or changed. Carry its content into `AGENTS.md`, the model notes or `.agents/skill-sources/`, delete it if git can bring it back, and sync again. If git cannot, ask before you delete it.
+- A `problem:` line of `sync.py` names a link, or a file that someone else wrote or changed. Carry its content into `AGENTS.md`, the model notes or `.agents/skill-sources/`, delete it if git can bring it back, and sync again. If git cannot, ask before you delete it. With a link, delete only the link, and only if the line says `delete the link`; otherwise ask first.
 - Generated text is written by the scripts, so leave it alone: the marked blocks in `AGENTS.md` and `CLAUDE.md`, and the files under `generated` in `.agents/agent-docs.json`.
 
 ## Evidence

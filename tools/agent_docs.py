@@ -50,6 +50,13 @@ def usage(args) -> dict:
     return report
 
 
+def widened(args) -> list:
+    """Named folders that are only a part of the checkout that the files go to."""
+    pairs = [(name, scan.toplevel(str(Path(name).expanduser().resolve()))) for name in args.project or []]
+    return [f"{name} is only a folder inside the repository {top}, and the docs are for all of it; ask the user first if they meant the folder alone"
+            for name, top in pairs if Path(name).expanduser().resolve() != Path(top).resolve()]
+
+
 def missing(args) -> list:
     """Named folders that do not exist."""
     return [name for name in args.project or [] if not Path(name).expanduser().is_dir()]
@@ -128,6 +135,8 @@ def cmd_plan(args) -> int:
     for host, entry in report["hosts"].items():
         if entry["status"] == "error":
             print(f"warning: {host} could not be read: {entry['note']}")
+    for text in widened(args):
+        print(f"warning: {text}")
     for one in plans:
         print(f"{one['path']}{' (already installed)' if one['installed'] else ''}")
         if one["damaged"]:
@@ -136,6 +145,8 @@ def cmd_plan(args) -> int:
             print(f"  {host}: {', '.join(variants)}")
         if one["used"]:
             print(f"  models used: {', '.join(one['used'])}")
+        elif one["hosts"]:
+            print("  this is the earlier choice, without new sessions in this period; install without --variant refreshes it")
         if not one["hosts"]:
             print("  no sessions here in this period; " + (
                 "the three models used most on this machine: install "
@@ -195,6 +206,8 @@ def cmd_install(args) -> int:
                 install.check_target(path)      # all of them before the first write
             except SystemExit as error:
                 sys.exit(f"{error}; nothing was installed")
+    for text in widened(args):
+        print(f"warning: {text}")
     failed = False
     for root, hosts in targets:
         hosts = hosts or install.installed_hosts(root)      # without new sessions the earlier choice is refreshed
@@ -208,7 +221,8 @@ def cmd_install(args) -> int:
         if not args.user and used[root]:
             print(f"  models used: {', '.join(used[root])}")
         if copies:
-            print(f"  git does not hold AGENTS.md or CLAUDE.md as they were before this run; copies are in {copies}")
+            print(f"  git does not hold AGENTS.md or CLAUDE.md as they were before this run; copies are in {copies}; "
+                  "check compares only with the last commit, so compare the finished docs with these copies yourself")
         for name in written:
             print(f"  wrote {name}")
         for name in kept:
@@ -237,8 +251,12 @@ def cmd_check(args) -> int:
         print(root)
         for name in install.unconverted(root) if not args.user else []:
             print(f"not converted: {name}; write its versions, or say in the report why it was left alone")
-        for line in install.lost_lines(root) if not args.user else []:
-            print(f"not found in the new docs: {line}\n  put it back if it is a rule or fact of the project; otherwise name it in the report as removed, with the reason")
+        lost = install.lost_lines(root) if not args.user else []
+        if lost:
+            print(f"not found in the new docs: {len(lost)} line(s) of the last commit. Put each one back if it is a rule or fact of the project; "
+                  "otherwise name it in the report as removed, with the reason:")
+        for line in lost:
+            print(f"  {line}")
         code = max(code, check.show(check.check_project(root)))
     return code
 

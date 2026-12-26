@@ -49,10 +49,10 @@ Run every command in the root folder of the project. `git rev-parse --show-tople
 
    | The old folder | What to do |
    |---|---|
-   | Its host is not in `.agents/agent-docs.json`, such as `.claude/skills/` without `claude-code` (`plan` says `this folder stays`) | Keep the folder and report it, because nothing writes the skill there again. The new versions are still needed for the other hosts |
+   | Its host is not in `.agents/agent-docs.json`, such as `.claude/skills/` without `claude-code` (`plan` says `this folder stays` or `this link stays`) | Keep the folder or link and report it, because nothing writes the skill there again. The new versions are still needed for the other hosts |
    | All its limits, commands and files are in the sources, `git status --short --ignored OLD_FOLDER` prints nothing, and `git ls-files OLD_FOLDER` lists its files | Delete it |
    | One of these is not true | Ask the user before you delete it, because it may be the only copy |
-   | Another skill folder is only a link to it | Delete the link too, with `rm LINK` and no slash at the end |
+   | Another skill folder, whose host is in `agent-docs.json`, is only a link to it | Delete the link too, with `rm LINK` and no slash at the end |
    | The same skill is in several folders | Do this for each folder. If the texts differ, ask the user which one is right |
 
 8. Run the check:

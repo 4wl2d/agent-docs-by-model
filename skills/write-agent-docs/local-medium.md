@@ -84,7 +84,7 @@ Last command: `python3 .agents/tools/sync.py; python3 .agents/tools/check.py`. I
 | What it prints | What you do |
 |---|---|
 | `no version for` | leave it and put it under `Open`; it is work for `write-agent-skill` |
-| `problem:` or `error: sync:` with a file or link that exists | copy what is new in it into `AGENTS.md`, the notes or `.agents/skill-sources/`. If `git status --short --ignored FILE` prints nothing, delete FILE; with a link, only the link. Otherwise ask the user before you delete it |
+| `problem:` or `error: sync:` with a file or link that exists | copy what is new in it into `AGENTS.md`, the notes or `.agents/skill-sources/`. If `git status --short --ignored FILE` prints nothing, delete FILE; with a link, only the link, and only if the line says `delete the link`. Otherwise ask the user before you delete it |
 | another error | fix the file that it names, with all its slots |
 | a warning | fix it, or explain it in the report |
 

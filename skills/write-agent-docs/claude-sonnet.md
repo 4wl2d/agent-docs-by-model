@@ -35,7 +35,7 @@ Do not make up a fact or a rule. If neither the project nor the user settles a n
 
 - A command you want to list fails: find out whether the command, the environment or the old doc is wrong. List the command that works. If none does, write "not run" with the reason.
 - A write is refused: ask for approval to run that step outside the sandbox. Do not write the files somewhere else.
-- `sync.py` prints `problem:`: the line names a link, or a file that someone else wrote or changed. Carry its content into `AGENTS.md`, the model notes or `.agents/skill-sources/`. Delete it only if git can bring it back or the user agrees, and run `sync.py` again.
+- `sync.py` prints `problem:`: the line names a link, or a file that someone else wrote or changed. Carry its content into `AGENTS.md`, the model notes or `.agents/skill-sources/`. Delete it only if git can bring it back or the user agrees, and run `sync.py` again. With a link, delete only the link, and only if the line says `delete the link`; otherwise ask first.
 - `check.py` says that one of the project's own skills has no version for a model: leave the error and report it. It is work for `write-agent-skill`.
 
 ## Report

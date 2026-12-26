@@ -50,7 +50,7 @@ For a change of one line where the format is installed, read the format, and the
 | Two rules disagree and the code does not settle it | Keep both, and ask in the report which one holds |
 | The code or the CI is wrong | Leave it and report it |
 | `check.py` says that one of the project's own skills has no version for a model | Leave the error and report it as work for `write-agent-skill` |
-| `sync.py` prints `problem:` | The line names a link, or a file that someone else wrote or changed. Carry its content into `AGENTS.md`, the model notes or `.agents/skill-sources/`. Delete it if git can bring it back. If git cannot, the user's approval is required first. Then run `sync.py` again |
+| `sync.py` prints `problem:` | The line names a link, or a file that someone else wrote or changed. Carry its content into `AGENTS.md`, the model notes or `.agents/skill-sources/`. Delete it if git can bring it back. If git cannot, the user's approval is required first. With a link, delete only the link, and only if the line says `delete the link`; otherwise the user's approval is required. Then run `sync.py` again |
 
 ## Report
 

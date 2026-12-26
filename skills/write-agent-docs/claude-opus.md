@@ -27,7 +27,7 @@ Not for README files and other text for people. A repeatable procedure is a skil
 - If git does not hold a doc as it is now, copy it to a new temporary folder before you change it. When `install` runs, it does this for `AGENTS.md` and `CLAUDE.md` and prints the folder. The report names the copies.
 - Leave generated text alone: the marked blocks in `AGENTS.md` and `CLAUDE.md`, and the files under `generated` in `.agents/agent-docs.json`.
 - If a write is refused, ask for approval to run that step outside the sandbox. Do not write the files somewhere else.
-- A `problem:` line of `sync.py` names a link, or a file that someone else wrote or changed. Carry its content into `AGENTS.md`, the model notes or `.agents/skill-sources/`. Delete it only if git can bring it back or the user agrees, then sync again.
+- A `problem:` line of `sync.py` names a link, or a file that someone else wrote or changed. Carry its content into `AGENTS.md`, the model notes or `.agents/skill-sources/`. Delete it only if git can bring it back or the user agrees, then sync again. With a link, delete only the link, and only if the line says `delete the link`; otherwise ask first.
 
 ## Evidence
 

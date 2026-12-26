@@ -61,7 +61,7 @@ Run every command in the root folder of the project, which `git rev-parse --show
    | `unfilled slot` | Fill every slot in that file as "Missing data" says |
    | `is empty` | Delete that heading. `Commands` and `Done` have to stay, so fill them as in step 4 |
    | `no version for` | Leave it and report it. It is work for `write-agent-skill` |
-   | `problem:` or `error: sync:` with a file or link that exists | Copy what is new in it into `AGENTS.md`, the model notes or `.agents/skill-sources/`. If `git status --short --ignored FILE` prints nothing, delete it; with a link, only the link. Otherwise ask the user first, because nobody could restore it |
+   | `problem:` or `error: sync:` with a file or link that exists | Copy what is new in it into `AGENTS.md`, the model notes or `.agents/skill-sources/`. If `git status --short --ignored FILE` prints nothing, delete it; with a link, only the link, and only if the line says `delete the link`. Otherwise ask the user first |
    | Another error | Fix what the line names. After two tries with the same error, stop and report it |
    | A warning | Do what the line says, or explain it in the report |
 

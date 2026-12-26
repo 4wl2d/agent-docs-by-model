@@ -7,7 +7,7 @@ description: "Install agent docs and skills for the models in use. Use when aske
 
 **Result:** every project in scope has an `AGENTS.md` in the shared format, notes for each model used there, and its skills in a version for each of those models. The user has a report.
 
-**Done when:** for every project in scope, `python3 REPO/tools/agent_docs.py check --project PATH` ends with `0 error(s)` and `git status` shows no new changes outside the files under Limits. Each line it prints as `not found in the new docs` or `not converted` is put right, or named in the report with the reason. Then the report is written.
+**Done when:** for every project in scope, `python3 REPO/tools/agent_docs.py check --project PATH` ends with `0 error(s)` and `git status` shows no new changes outside the files under Limits. Each line it lists as `not found in the new docs` or `not converted` is put right, or named in the report with the reason. Then the report is written.
 
 `REPO` is a checkout of the repository this skill comes from. If you started from a checkout, use it. Otherwise clone `https://github.com/4wl2d/agent-docs-by-model` into a new temporary folder. It needs Python 3.9 or later and git.
 
@@ -33,7 +33,7 @@ If another detail is unclear, choose the most sensible option, go on, and name t
 
 ## Steps for the whole request
 
-1. Set the scope from the prompt. "This project" is the current folder, also if that is a worktree. If the prompt gives a path, use it. For a name, take the path from `python3 REPO/tools/agent_docs.py scan --all`; ask if several match, and a name that matches none goes into the report. "All projects" is what `plan --all` lists. Leave the folders under its line `Left out` alone and name them in the report.
+1. Set the scope from the prompt. "This project" is the current folder, also if that is a worktree. If the prompt gives a path, use it. If `plan` warns that it is only a folder inside a repository, ask first, because the docs are for the whole repository; `PATH` is then that repository. For a name, take the path from `python3 REPO/tools/agent_docs.py scan --all`; ask if several match, and a name that matches none goes into the report. "All projects" is what `plan --all` lists. Leave the folders under its line `Left out` alone and name them in the report.
 2. Run `python3 REPO/tools/agent_docs.py plan` with `--project PATH` or `--all`. It covers 30 days. If the prompt names another period, add `--days N` to every `scan`, `plan` and `install`, because each reads the threads again. Take its choice of variants, with these additions:
 
 | `plan` shows | Do this |

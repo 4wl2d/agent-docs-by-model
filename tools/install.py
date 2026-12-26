@@ -71,15 +71,21 @@ def plan(project: dict) -> dict:
             skills = [s for s in skills if (s / "SKILL.md").resolve() not in generated]
         except SystemExit as error:
             damaged = str(error)
-    present = {} if damaged else {**installed_hosts(root), **hosts}
-    skills = [_name(s, root) + ("" if not present or sync.written_again(s.parent.relative_to(root).as_posix(), present)
-                                else " (convert it, but this folder stays: its host is not installed here)") for s in skills]
+    earlier = {} if damaged else installed_hosts(root)
+    present = {**earlier, **hosts}
+    names = []
+    for skill in skills:
+        name = _name(skill, root)
+        if present and not sync.written_again(skill.parent.relative_to(root).as_posix(), present):
+            name += (" (this link stays: its host is not installed here)" if " (link to " in name else
+                     " (convert it, but this folder stays: its host is not installed here)")
+        names.append(name)
     models = {r["model"]: registry.resolve(r["model"]) for r in rows}
     used = [f"{r['model']} in {r['host']} ({r['sessions']} sessions, {r['subagent_sessions']} subagents)" for r in rows if r not in skipped]
-    return {"path": str(root), "kind": project["kind"], "installed": manifest.is_file(), "damaged": damaged, "hosts": hosts,
+    return {"path": str(root), "kind": project["kind"], "installed": manifest.is_file(), "damaged": damaged, "hosts": hosts or earlier,
             "models": models, "used": used, "skipped": [f"{r['model']} in {r['host']}, last used {r['last_used']}" for r in skipped],
             "unchecked": sorted(m for m in models if not registry.known(m)),
-            "files": files, "own_skills": skills}
+            "files": files, "own_skills": names}
 
 
 def unconverted(root: Path) -> list:
@@ -91,28 +97,58 @@ def unconverted(root: Path) -> list:
     return [n for n in names if not (root / ".agents/skill-sources" / n.rsplit("/", 1)[-1]).is_dir()]
 
 
+CJK = re.compile("[\u3040-\u30ff\u3400-\u9fff]")       # written without spaces, so each character counts as a word
+
+
 def _words(text: str) -> set:
-    """The words that carry the content, cut to five letters so that `cent` finds `cents`."""
-    return {w.strip("./-")[:5] for w in re.findall(r"[^\W\d_][\w./-]{2,}", text.lower())} - FILLER
+    """The words that carry the content, cut to five letters so that `cent` finds `cents`. Paths and identifiers stay whole."""
+    words = {w.strip("./-") for w in re.findall(r"[^\W\d_][\w./-]{2,}", CJK.sub(" ", text.lower()))}
+    return ({w if re.search(r"[./_]", w) else w[:5] for w in words} | set(CJK.findall(text))) - FILLER
+
+
+def _committed(root: Path, name: str) -> str:
+    """A file as the last commit holds it, read through a link; "" if git has none."""
+    try:
+        run = subprocess.run(["git", "-C", str(root), "cat-file", "--batch", "--follow-symlinks"], input=f"HEAD:./{name}\n".encode(), capture_output=True)
+    except FileNotFoundError:
+        return ""
+    head, _, body = run.stdout.partition(b"\n")
+    return body[:-1].decode("utf-8", "replace") if re.fullmatch(rb"\w+ blob \d+", head) else ""
+
+
+def _statements(text: str):
+    """(sentence, what has to occur word for word) for each sentence outside headings, and each command in a code block."""
+    fence = ""
+    for line in map(str.strip, text.splitlines()):
+        mark = re.match(r"```|~~~", line)
+        if mark and (not fence or mark[0] == fence):
+            fence = "" if fence else mark[0]
+        elif fence:
+            command = re.sub(r"^\$ ", "", re.split(r"\s#", line)[0].strip())
+            if command and not re.search(r"^#|[│├└]", command):
+                yield line, [command]
+        elif not line.startswith("#") and line != "@AGENTS.md":
+            for sentence in re.split(r"(?<=[.!?])\s+(?=[^\W\d_a-z])|(?<=[。！？])", line):
+                yield sentence, re.findall(r"`([^`]+)`", sentence)
 
 
 def lost_lines(root: Path) -> list:
-    """Lines of the committed AGENTS.md and CLAUDE.md whose content, or a command in it, is in neither file now, nor in a nested AGENTS.md."""
+    """What the committed AGENTS.md and CLAUDE.md said and neither file says now, nor a nested AGENTS.md.
+
+    A sentence counts as kept if half of its words stand together in three lines
+    and its code spans occur somewhere. So this can miss a loss.
+    """
     files = [root / "AGENTS.md", root / "CLAUDE.md", *check.nested_docs(root)]
-    text = " ".join(sync.without_block(sync.read(f)) for f in files if f.is_file())
-    now = _words(text)
-    lost = []
+    text = "\n".join(sync.without_block(f.read_text(encoding="utf-8", errors="replace")) for f in files if f.is_file())
+    lines = text.splitlines()
+    places = [_words(" ".join(lines[i:i + 3])) for i in range(len(lines))]
+    lost = {}
     for name in ("AGENTS.md", "CLAUDE.md"):
-        try:
-            run = subprocess.run(["git", "-C", str(root), "show", f"HEAD:./{name}"], capture_output=True, text=True, encoding="utf-8", errors="replace")
-        except FileNotFoundError:
-            return []
-        for line in sync.without_block(run.stdout).splitlines() if run.returncode == 0 else []:
-            words = _words(line)
-            commands = re.findall(r"`([^`\n]+ [^`\n]+)`", line)
-            if not line.startswith("#") and (len(words) > 1 and len(words & now) * 2 < len(words) or any(c not in text for c in commands)):
-                lost.append(f"{name}: {line.strip()}")
-    return lost
+        for sentence, exact in _statements(sync.without_block(_committed(root, name))):
+            words = set() if exact == [sentence] else _words(sentence)
+            if any(e not in text for e in exact) or words and all(len(words & place) * 2 < len(words) for place in places):
+                lost.setdefault(sentence, name)
+    return [f"{name}: {sentence}" for sentence, name in lost.items()]
 
 
 def _name(folder: Path, root: Path) -> str:
@@ -166,7 +202,9 @@ def save_copies(root: Path) -> str:
     for name in ("AGENTS.md", "CLAUDE.md"):
         if not (root / name).is_file():
             continue
-        run = subprocess.run(["git", "-C", str(root), "status", "--short", "--ignored", "--", name], capture_output=True, text=True)
+        real = (root / name).resolve()      # git status on a link says nothing about the file behind it
+        inside = real.relative_to(root.resolve()).as_posix() if root.resolve() in real.parents else name
+        run = subprocess.run(["git", "-C", str(root), "status", "--short", "--ignored", "--", inside], capture_output=True, text=True)
         if run.returncode or run.stdout.strip():
             folder = folder or tempfile.mkdtemp(prefix="agent-docs-before-")
             shutil.copyfile(root / name, Path(folder) / name)

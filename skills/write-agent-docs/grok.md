@@ -45,7 +45,7 @@ Do each step first and describe it afterwards.
 5. For each model whose notes change, read `.agents/format/<variant>/guide.md` and start from the `model-notes.md` next to it. `.agents/agent-docs.json` lists the variants in use. Write for that model, because what helps you may be wrong for it. If a slot asks for a decision that the project has not made, such as when a new test is needed, fill it with the smallest usual answer and name it in the report as your choice, for the user to confirm.
 6. Run `python3 .agents/tools/sync.py`, then `python3 .agents/tools/check.py`.
    - `0 error(s)`: fix each warning or note why it stays.
-   - `problem:`: the line names a link, or a file that someone else wrote or changed. Carry its content into `AGENTS.md`, the notes in `.agents/models/` or `.agents/skill-sources/`. Delete it only if git can bring it back or the user agrees, then run both again.
+   - `problem:`: the line names a link, or a file that someone else wrote or changed. Carry its content into `AGENTS.md`, the notes in `.agents/models/` or `.agents/skill-sources/`. Delete it only if git can bring it back or the user agrees, then run both again. With a link, delete only the link, and only if the line says `delete the link`; otherwise ask first.
    - `no version for` a model in one of the project's own skills: leave the error and report it as work for `write-agent-skill`.
    - Other errors: fix the files they name and run both again.
 

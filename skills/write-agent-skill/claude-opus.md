@@ -35,7 +35,7 @@ Behaviour, limits, frontmatter fields, scripts and references carry over. A fiel
 
 1. Write the contract from the old text, then the versions. Copy scripts and references into the source folder. Only `scripts/`, `references/`, `assets/` and `agents/` reach the hosts, so other files go into one of them. Paths in the text follow the files that moved.
 2. Compare the old folder with the sources. Everything it did has to be there.
-3. Delete the old folder if git holds it unchanged, a copy exists, or the user agrees. A host folder that is only a link to it goes with it. A folder whose host is not in `.agents/agent-docs.json`, such as `.claude/skills/` without Claude Code, stays after the conversion, because nothing writes the skill there again. `plan` says so next to its name. Name the folder in the report. Then run `sync.py`, which does not overwrite a file it did not write.
+3. Delete the old folder if git holds it unchanged, a copy exists, or the user agrees. A host folder that is only a link to it goes with it. A folder or link whose host is not in `.agents/agent-docs.json`, such as `.claude/skills/` without Claude Code, stays after the conversion, because nothing writes the skill there again. If such a link leads nowhere now, point it to the generated folder. `plan` says so next to its name. Name the folder in the report. Then run `sync.py`, which does not overwrite a file it did not write.
 
 ## Report
 

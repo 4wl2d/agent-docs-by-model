@@ -32,7 +32,7 @@ If this file lies in `skills/roll-out-agent-docs/` of a folder that also has `to
 | The user says | Projects |
 |---|---|
 | "This project", or names none | Run `python3 REPO/tools/agent_docs.py plan --project .`. The path at the start of a line is the project, also if it is a worktree |
-| Names or paths | Use a path as it is. For a name, run `python3 REPO/tools/agent_docs.py scan --all` and take the path that ends in it. Several match: ask which one. None matches: report it and go on |
+| Names or paths | For a name, run `python3 REPO/tools/agent_docs.py scan --all` and take the path that ends in it. Several match: ask which one. None matches: report it and go on |
 | "All projects" | Run `python3 REPO/tools/agent_docs.py plan --all`. Each path at the start of a line is a project. Leave the paths under `Left out` alone and name them in the report |
 
 The period is 30 days. If the user names another, add `--days N` to every `scan`, `plan` and `install`.
@@ -47,10 +47,10 @@ With several projects, keep the list in a new temporary file, and mark each one 
    | The plan says | What to do |
    |---|---|
    | `no sessions here` | The line ends with `--variant` options for the models used most on this machine. Add all of them to the command in item 3. If it shows only `--variant HOST=VARIANT`, ask the user for the host and model. `python3 REPO/tools/agent_docs.py which --model MODEL` prints the variant |
-   | `placed by name only`, `skipped as rare`, `could not be read` | Copy the line into the report and go on |
-   | `not a project` | Report it |
+   | `placed by name only`, `skipped as rare`, `could not be read`, `not a project` | Copy the line into the report |
+   | `only a folder inside` | Ask if the user means the whole repository. After a yes, that is `PATH` |
 
-3. Run `python3 REPO/tools/agent_docs.py install --project PATH`. It keeps text that is already there.
+3. Run `python3 REPO/tools/agent_docs.py install --project PATH`.
 
    | The output says | What to do |
    |---|---|
@@ -58,7 +58,7 @@ With several projects, keep the list in a new temporary file, and mark each one 
    | `copies are in`, `for the user:`, `not in this repository any more` | Copy the line into the report |
    | `problem:` with `is missing` | Repeat this item to write the missing notes. Item 4 fills them |
    | `problem:` with `is a link` | If the line says `delete the link` and `git -C PATH status --short --ignored LINK` prints nothing, delete only the link. Otherwise ask the user first |
-   | `problem: FILE` with other text | Someone else wrote or changed FILE. Copy what is new in it: facts into `AGENTS.md`, lines for one model into `.agents/models/<variant>.md`, changes to a generated skill into `.agents/skill-sources/`. Then run `git -C PATH status --short --ignored FILE`. If it prints nothing, git has the file: delete it. If it prints anything, ask the user before you delete it |
+   | `problem: FILE` with other text | Someone else wrote or changed FILE. Copy what is new in it: facts into `AGENTS.md`, lines for one model into `.agents/models/<variant>.md`, changes to a generated skill into `.agents/skill-sources/`. If `git -C PATH status --short --ignored FILE` prints nothing, delete FILE, because git has it. Otherwise ask the user first |
    | `is a link to`, and `nothing was installed` | Ask the user if `AGENTS.md` may become a real file with the same text, and take the next project meanwhile. After a yes, run `cd PATH && cp AGENTS.md A.tmp && mv A.tmp AGENTS.md` and repeat this item |
 
 4. Fill the docs. Follow `REPO/skills/write-agent-docs/gpt-luna.md` from its step 2, in `PATH`, and the format in `REPO/format/docs.md`. Existing rules move to their section and stay. Do not change other docs of the project. Text that would fit better there stays in `AGENTS.md`, and the report suggests the move. A command goes in after it ran. Only a slow, paid or destructive one, or one that needs something missing here, gets "not run" with that reason.
@@ -66,7 +66,7 @@ With several projects, keep the list in a new temporary file, and mark each one 
 
    | The skill | What to do |
    |---|---|
-   | `(link to FOLDER)`, and FOLDER is in the list too | It is the same skill under a second name. Convert it once, and delete the link together with the old folder |
+   | `(link to FOLDER)`, and FOLDER is in the list too | It is the same skill under a second name. Convert it once. Delete the link with the old folder, unless it says `this link stays` |
    | `(link to a place outside the project)`, or it is part of a submodule, or a plugin or lock file names it | Another tool updates it. Leave it and report it |
    | Any other, also one whose `folder stays` | Follow `REPO/skills/write-agent-skill/gpt-luna.md` from its step 2, in `PATH` |
    | None listed | Write no new skills here. If a procedure meets the conditions in `REPO/format/skills.md`, suggest it in the report |

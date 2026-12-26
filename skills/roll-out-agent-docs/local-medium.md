@@ -30,7 +30,7 @@ In the commands, replace REPO and PROJECT with full paths. Put quotes around a p
 | The user says | Do this |
 |---|---|
 | this project, or names none | run `git rev-parse --show-toplevel` in the folder of the session. PROJECT is the path that it prints, also if it is a worktree. If it prints an error, PROJECT is your folder |
-| one or more paths | PROJECT is the first path |
+| one or more paths | PROJECT is the first path. If `git -C PATH rev-parse --show-toplevel` prints another path, ask if the user means that whole repository; after a yes, that is PROJECT |
 | one or more names | run `python3 REPO/tools/agent_docs.py scan --all`. Take the path whose last folder has the first name. If several match, ask which one. If none matches, report the name and take the next one |
 | all projects | run `python3 REPO/tools/agent_docs.py plan --all`. Take the first path without `(already installed)`. If every path has it, ask which one to update. Report the paths under `Left out` as folders left out |
 
@@ -62,7 +62,7 @@ Last command:
 
 | The output says | Do this |
 |---|---|
-| `not found in the new docs` | put the line back under its heading if it is a rule or fact of the project; otherwise name it under `Rules removed` |
+| `not found in the new docs` | put each line listed below it back under its heading if it is a rule or fact of the project; otherwise name it under `Rules removed` |
 | `not converted` | leave it, step 5 covers it |
 | `0 error(s)` | compare the git lines with step 3. New ones may name only files from limit 1. Write the report |
 | `unfilled slot` | fill it or delete its line. The check names five for each file and counts the rest |

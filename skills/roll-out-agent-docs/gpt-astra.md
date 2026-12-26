@@ -7,7 +7,7 @@ description: "Install agent docs and skills for the models in use. Use when aske
 
 **Outcome:** every project in scope has an `AGENTS.md` in the shared format, notes for each model used there, and its skills in a version for each of those models. The user has a report.
 
-**Complete when:** for every project in scope, `python3 REPO/tools/agent_docs.py check --project PATH` ends with `0 error(s)`, and `git status` there shows no changes of yours outside the files covered below. Each line it prints as `not found in the new docs` or `not converted` is put right, or named in the report with the reason. One finished project is not a reason to stop for a review.
+**Complete when:** for every project in scope, `python3 REPO/tools/agent_docs.py check --project PATH` ends with `0 error(s)`, and `git status` there shows no changes of yours outside the files covered below. Each line it lists as `not found in the new docs` or `not converted` is put right, or named in the report with the reason. One finished project is not a reason to stop for a review.
 
 The user's request wins over this file. `REPO` is a checkout of the repository this skill comes from: the one you started from, else a clone of `https://github.com/4wl2d/agent-docs-by-model` in a new temporary folder. It needs Python 3.9 or later and git.
 
@@ -37,7 +37,7 @@ Uncommitted changes that were there first stay. Build on them, and do not revert
 `python3 REPO/tools/agent_docs.py plan`, with `--project PATH` or `--all`, prints the models used, the variant for each, and what the project already has. `scan --all` of the same script lists every folder with sessions.
 
 - "This project" is the current folder, also if that is a worktree.
-- A path that the user gives is used as it is. For a name, take the path from `scan --all`. Ask if it matches several, and report a name that matches none.
+- A path that the user gives is used as it is. If `plan` warns that it is only a folder inside a repository, ask first, because the docs are for the whole repository; `PATH` is then that repository. For a name, take the path from `scan --all`. Ask if it matches several, and report a name that matches none.
 - "All projects" is what `plan --all` lists. It also names the folders that it leaves out because they are not git repositories. Leave those alone and list them in the report.
 - "Recent" is 30 days. For another period give `--days N` to `scan`, `plan` and `install`, because each reads the threads again.
 

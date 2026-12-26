@@ -67,7 +67,7 @@ Run every command in the root folder of the project. `git rev-parse --show-tople
    | `is empty` | Delete that heading. `Commands` and `Done` have to stay, so fill them as in step 5 |
    | `is out of date` | Run `sync.py` again |
    | `no version for` | Leave it and report it. It is work for `write-agent-skill` |
-   | `problem:` or `error: sync:` with a file or link that exists | Copy what is new in it into `AGENTS.md`, the model notes or `.agents/skill-sources/`. If `git status --short --ignored FILE` prints nothing, delete it; with a link, only the link. Otherwise ask the user before you delete it. Run the check again |
+   | `problem:` or `error: sync:` with a file or link that exists | Copy what is new in it into `AGENTS.md`, the model notes or `.agents/skill-sources/`. If `git status --short --ignored FILE` prints nothing, delete it; with a link, only the link, and only if the line says `delete the link`. Otherwise ask the user before you delete it. Run the check again |
    | Another error | Fix what the line names. After two tries with the same error, stop and report it |
    | A warning | Do what the line says, or explain it in the report |
    | The scripts cannot run | Write "not checked" and the error message in the report |

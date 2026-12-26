@@ -67,7 +67,7 @@ Put a fixed series of commands into a script there. In the skill, call a script 
 - Every rule, command and file in OLD is also in `.agents/skill-sources/NAME/`.
 - `git ls-files OLD` lists its files, and `git status --short --ignored OLD` prints nothing. Git can then restore it.
 
-If both pass, run `rm -r OLD`, because the generated skill takes its place. If one test fails, keep OLD, tell the user which one failed, and ask. If another skill folder is only a link to OLD, it goes together with OLD: run `rm LINK`, with no slash at the end.
+If both pass, run `rm -r OLD`, because the generated skill takes its place. If one test fails, keep OLD, tell the user which one failed, and ask. If another skill folder is only a link to OLD, and its host is in `.agents/agent-docs.json`, it goes together with OLD: run `rm LINK`, with no slash at the end. Keep any other link and write it under `Open`.
 
 ## Finish
 
