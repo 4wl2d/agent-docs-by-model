@@ -372,8 +372,10 @@ class CheckTest(Project):
 class CommandLineTest(Project):
     def run_tool(self, *args, script=None, env=None, stdin=""):
         clean = {k: v for k, v in os.environ.items() if k not in SESSION_VARIABLES}
+        temporary = self.root.parent / "tmp"        # the safety copies of install go away with the test
+        temporary.mkdir(exist_ok=True)
         run = subprocess.run([sys.executable, str(script or REPO / "tools/agent_docs.py"), *args], capture_output=True,
-                             text=True, env={**clean, "HOME": str(self.root.parent), **(env or {})}, input=stdin, cwd=self.root)
+                             text=True, env={**clean, "HOME": str(self.root.parent), "TMPDIR": str(temporary), **(env or {})}, input=stdin, cwd=self.root)
         return run.returncode, run.stdout, run.stderr
 
     def test_install_without_sessions_refreshes_the_earlier_choice(self):
