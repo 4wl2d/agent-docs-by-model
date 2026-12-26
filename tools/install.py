@@ -97,9 +97,10 @@ def _words(text: str) -> set:
 
 
 def lost_lines(root: Path) -> list:
-    """Lines of the committed AGENTS.md and CLAUDE.md whose content is in neither file now, nor in a nested AGENTS.md."""
+    """Lines of the committed AGENTS.md and CLAUDE.md whose content, or a command in it, is in neither file now, nor in a nested AGENTS.md."""
     files = [root / "AGENTS.md", root / "CLAUDE.md", *check.nested_docs(root)]
-    now = _words(" ".join(sync.without_block(sync.read(f)) for f in files if f.is_file()))
+    text = " ".join(sync.without_block(sync.read(f)) for f in files if f.is_file())
+    now = _words(text)
     lost = []
     for name in ("AGENTS.md", "CLAUDE.md"):
         try:
@@ -108,7 +109,8 @@ def lost_lines(root: Path) -> list:
             return []
         for line in sync.without_block(run.stdout).splitlines() if run.returncode == 0 else []:
             words = _words(line)
-            if not line.startswith("#") and len(words) > 1 and len(words & now) * 2 < len(words):
+            commands = re.findall(r"`([^`\n]+ [^`\n]+)`", line)
+            if not line.startswith("#") and (len(words) > 1 and len(words & now) * 2 < len(words) or any(c not in text for c in commands)):
                 lost.append(f"{name}: {line.strip()}")
     return lost
 

@@ -476,6 +476,10 @@ class LinesOfTheOldDocs(test_tools.Project):
         self.assertEqual(self.lost("- Amounts are integer cents, never floats.\n- Ask before `make close-month`.\n", "- Ask before `make close-month`.\n"),
                          ["CLAUDE.md: - Amounts are integer cents, never floats."])
 
+    def test_a_dropped_command_is_named(self):
+        old = "- Never edit src/schema.py by hand; run `make schema`.\n"
+        self.assertEqual(self.lost(old, "- Do not edit `src/schema.py` by hand; it is a generated schema.\n"), ["CLAUDE.md: " + old.strip()])
+
     def test_other_languages(self):
         self.assertEqual(self.lost("- Суммы хранятся в целых копейках.\n- Перед выкладкой спросить.\n", "- Перед выкладкой надо спросить.\n"),
                          ["CLAUDE.md: - Суммы хранятся в целых копейках."])
