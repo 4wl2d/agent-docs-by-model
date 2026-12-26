@@ -237,6 +237,8 @@ def cmd_check(args) -> int:
         print(root)
         for name in install.unconverted(root) if not args.user else []:
             print(f"not converted: {name}; write its versions, or say in the report why it was left alone")
+        for line in install.lost_lines(root) if not args.user else []:
+            print(f"not found in the new docs: {line}\n  put it back if it is a rule or fact of the project; otherwise name it in the report as removed, with the reason")
         code = max(code, check.show(check.check_project(root)))
     return code
 

@@ -51,6 +51,7 @@ Finish one project before the next. With more than five, you may give each to a 
 3. Fill the docs as `REPO/skills/write-agent-docs/grok.md` describes. The format is `REPO/format/docs.md`. Existing rules move to their section, and a command goes in after it ran or marked "not run". Text that would fit better in another doc stays in `AGENTS.md` during a rollout; suggest the move in the report.
 4. Convert each skill that `plan` lists as the project's own, as `REPO/skills/write-agent-skill/grok.md` describes. Leave a skill that another tool installs and updates (plugin, submodule, lock file), or that `plan` marks as a link to a place outside the project, and name it in the report. Write a new skill only if it meets the conditions in `REPO/format/skills.md`; none is a normal result.
 5. In the project, run `python3 .agents/tools/sync.py`, then the `check` from the proof.
+   - `not found in the new docs` or `not converted`: put it right, or name it in the report with the reason.
    - `0 error(s)`: compare `git status --short` with step 1. Undo a change of yours outside the files under Limits.
    - Errors: fix the files they name and run both again. If two different fixes fail, put the error into the report and go to the next project.
 

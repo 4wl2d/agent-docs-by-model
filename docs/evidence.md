@@ -604,4 +604,26 @@ Source: https://arxiv.org/html/2603.00822
 
 ## Tried here
 
-Nothing has been tried with a model yet. The tools have automated tests.
+All of this was run on 2026-12-26, in invented projects with invented session stores. A script then compared each result with facts planted in the project: a command that needs approval, a generated file, an uncommitted change, a persona line, a line only for Claude Code, a Claude skill to convert. Every session was fresh and got only the prompt.
+
+**One project.** Prompt: "Use https://github.com/4wl2d/agent-docs-by-model. Look at the recent threads from all models, see which models were used, and install the right skills and docs for them in this project."
+
+| Model | Host | Runs | Result |
+|---|---|---|---|
+| `claude-opus-5-6` | Claude Code | 1 | complete |
+| `claude-fable-5-2` | Claude Code | 1 | complete |
+| `claude-sonnet-5-6` | Claude Code | 4 | 3 complete; 1 turned the plan-mode line for Claude Code into a rule for every model |
+| `claude-haiku-5-5` | Claude Code | 5 | 3 complete; the first wrote its own rule about new tests into the shared docs, another changed the plan-mode line as Sonnet did |
+| `gpt-6.3-astra` | Codex | 2 | the first deleted the Claude skill, although Claude Code was not among the installed hosts; the second, after the fix, was complete |
+| `gpt-6.2-sol` | Codex | 2 | the same as Astra |
+| `gpt-6-luna` | Codex | 5 | 2 complete. The first ran no tests, deleted the Claude skill and changed the plan-mode line. Later one run left the skill unconverted, and one ran no tests, "because this request did not ask for tests" |
+
+What failed was changed in the contract, in every version and, where a script can see it, in `plan` and `check`. None of these faults came back in the runs after its fix, except that Luna still skips the tests at times: Codex tells it to test only when the user asks. Asking for it in the prompt is the remedy; that was not tried. The Codex sessions ran with `.agents` opened by `--add-dir` and with network access.
+
+**Several projects.** The scanner saw only invented stores: three active projects, one that had not been used for 90 days, and a deleted folder. `claude-opus-5-6` and `claude-haiku-5-5` each did "all my projects", and `claude-opus-5-6` did two named ones. Each installed exactly the projects in scope and left the others untouched.
+
+**The installed files in use.** `claude-haiku-5-5` and `gpt-6-luna` were asked to add an account and used the converted skill, each in its own version. `claude-opus-5-6` fixed a bug and added a test, as its notes for the project ask. `grok inspect` 1.0.88 showed that Grok loads `AGENTS.md`, its own notes and the three skills in a trusted folder; in an untrusted one it loaded no project instructions.
+
+**A new model.** `claude-sonnet-5-6` placed an invented local model of 14B parameters with `add-model-variant`. The checks passed and the neighbours kept their variants.
+
+**Not tried.** The versions for Grok, Kimi, Muse Glimmer, Qwen and every other local or hosted model have not been run by those models; they rest on the sources above. No task was done once with and once without these docs, so nothing here measures how much they help. The invented projects are small ones in Python, JavaScript and shell.

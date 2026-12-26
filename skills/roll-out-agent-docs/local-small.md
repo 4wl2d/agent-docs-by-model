@@ -57,7 +57,7 @@ Last command:
 
     python3 PROJECT/.agents/tools/sync.py; python3 REPO/tools/agent_docs.py check --project PROJECT; git -C PROJECT status --short
 
-It is right when it prints `0 error(s)`. If it names a slot, delete that line and run it again. It names five slots for each file and counts the rest. Put any other error under `Open`. Compare the git lines with step 3: new lines may name only the files from limit 1. `REPO/format/docs.md` explains the format; open it only if you do not understand an error.
+It is right when it prints `0 error(s)`. If it names a slot, delete that line and run it again. It names five slots for each file and counts the rest. Put any other error under `Open`. If it prints `not found in the new docs`, copy the line into the report. Leave `not converted`, because step 5 covers it. Compare the git lines with step 3: new lines may name only the files from limit 1. `REPO/format/docs.md` explains the format; open it only if you do not understand an error.
 
 Then write the report. Copy into it:
 

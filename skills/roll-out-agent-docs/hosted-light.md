@@ -56,6 +56,7 @@ If there are several projects, write the list to a file in a new temporary folde
    - None listed: go on. Write no new skills here. If you saw a procedure that meets the conditions in `REPO/format/skills.md`, suggest it in the report.
 6. Run `python3 PATH/.agents/tools/sync.py`.
 7. Run `python3 REPO/tools/agent_docs.py check --project PATH`.
+   - `not found in the new docs` or `not converted`: do what the line says.
    - `0 error(s)`: go on. Explain the warnings that are left in the report.
    - `error: sync: FILE`: treat the line like a `problem:` line in item 3, then repeat items 6 and 7. After a no from the user, report the project as open and take the next one.
    - Another error: fix what the line names, and repeat items 6 and 7. If the same error is there after two tries, report the project as open and take the next one.

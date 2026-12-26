@@ -7,7 +7,7 @@ description: "Install agent docs and skills for the models in use. Use when aske
 
 **Outcome:** every project in scope has an `AGENTS.md` in the shared format, notes for each model used there, and its skills in a version for each of those models. The user has a report.
 
-**Complete when:** for every project in scope, `python3 REPO/tools/agent_docs.py check --project PATH` ends with `0 error(s)`, and `git status` there shows no changes of yours outside the files covered below. One finished project is not a reason to stop for a review.
+**Complete when:** for every project in scope, `python3 REPO/tools/agent_docs.py check --project PATH` ends with `0 error(s)`, and `git status` there shows no changes of yours outside the files covered below. Each line it prints as `not found in the new docs` or `not converted` is put right, or named in the report with the reason. One finished project is not a reason to stop for a review.
 
 The user's request wins over this file. `REPO` is a checkout of the repository this skill comes from: the one you started from, else a clone of `https://github.com/4wl2d/agent-docs-by-model` in a new temporary folder. It needs Python 3.9 or later and git.
 

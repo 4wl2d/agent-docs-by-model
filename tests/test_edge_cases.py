@@ -454,6 +454,40 @@ class OddStores(unittest.TestCase):
             self.assertTrue(scan._temporary(Path("/tmp/tool")))
 
 
+class LinesOfTheOldDocs(test_tools.Project):
+    """The rollout check names what was in the committed docs and is in none now."""
+
+    def lost(self, old, new, name="CLAUDE.md"):
+        (self.root / name).write_text(old, encoding="utf-8")
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-qm", "docs", "--allow-empty")
+        self.install({"codex": ["gpt-astra"]})
+        (self.root / name).unlink()
+        (self.root / "AGENTS.md").write_text(new, encoding="utf-8")
+        sync.sync(self.root)
+        return install.lost_lines(self.root)
+
+    def test_moved_and_reworded_rules_are_found(self):
+        self.assertEqual(self.lost("# App\n\n- IMPORTANT: amounts are integer cents, NEVER floats.\n- Ask before `make close-month`.\n",
+                                   "# App\n\n## Rules\n\n- Keep each amount as an integer number of cents, because a float loses one.\n"
+                                   "- Ask before running `make close-month`.\n"), [])
+
+    def test_a_dropped_rule_is_named(self):
+        self.assertEqual(self.lost("- Amounts are integer cents, never floats.\n- Ask before `make close-month`.\n", "- Ask before `make close-month`.\n"),
+                         ["CLAUDE.md: - Amounts are integer cents, never floats."])
+
+    def test_other_languages(self):
+        self.assertEqual(self.lost("- Суммы хранятся в целых копейках.\n- Перед выкладкой спросить.\n", "- Перед выкладкой надо спросить.\n"),
+                         ["CLAUDE.md: - Суммы хранятся в целых копейках."])
+
+    def test_without_a_commit_or_an_old_doc(self):
+        self.install({"codex": ["gpt-astra"]})
+        self.assertEqual(install.lost_lines(self.root), [])
+
+    def test_an_empty_old_doc(self):
+        self.assertEqual(self.lost("", "- Ask before `make close-month`.\n"), [])
+
+
 class SkillsOfOtherHosts(test_tools.Project):
     """A skill in the folder of a host that is not installed must stay there."""
     OLD = ".claude/skills/tag-release/SKILL.md"

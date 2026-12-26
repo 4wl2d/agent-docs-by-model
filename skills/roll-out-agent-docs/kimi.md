@@ -48,7 +48,7 @@ Finish one project before you start the next. If there are more than five and su
    - Any other `problem:`: do what the line says. Missing notes: run this step again. A variant that is not in the repository any more: write the line into the report.
 3. Fill the docs. Follow `REPO/skills/write-agent-docs/kimi.md` and `REPO/format/docs.md`. Result: no slot in double braces is left, every old rule is in its section or in the report, and each command ran or is marked "not run".
 4. Convert each skill that `plan` lists as the project's own. Follow `REPO/skills/write-agent-skill/kimi.md`. Leave a skill that another tool installs and updates (plugin, submodule, lock file), or that `plan` marks as a link to a place outside the project. Result: each skill is converted, or named in the report with the reason. Write a new skill only if it meets the conditions in `REPO/format/skills.md`; none is a normal result.
-5. In the project, run `python3 .agents/tools/sync.py`, then the proof. Result: `0 error(s)`. After three attempts with the same error, write it into the report and go on.
+5. In the project, run `python3 .agents/tools/sync.py`, then the proof. Result: `0 error(s)`, and each line `not found in the new docs` or `not converted` is put right, or named in the report with the reason. After three attempts with the same error, write it into the report and go on.
 6. Run `git status --short` and compare it with step 1. Result: new changes only in the files allowed above.
 
 When all projects are done, read both lists again. Result: every step has its result for every project.

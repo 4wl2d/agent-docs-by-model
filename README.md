@@ -14,6 +14,8 @@ Give an agent this repository and a prompt, for example:
 
 Codex keeps `.agents/` read-only in its default sandbox and has no network there. Approve those steps when it asks, or start it as described in [docs/hosts.md](docs/hosts.md).
 
+If GPT Luna does the rollout, add "and run the tests" to the prompt. Codex tells it to test only when the user asks, and in two of five trials it left the tests out.
+
 To have the skills at hand in every project without naming the repository:
 
 ```bash

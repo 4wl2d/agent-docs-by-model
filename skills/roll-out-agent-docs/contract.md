@@ -27,7 +27,7 @@ A version for a light or local model may do less in one session: one project, no
 
 ## Check
 
-`python3 REPO/tools/agent_docs.py check --project PATH` ends with `0 error(s)` for every project, and `git status` shows no new changes outside the files named under Limits.
+`python3 REPO/tools/agent_docs.py check --project PATH` ends with `0 error(s)` for every project, and `git status` shows no new changes outside the files named under Limits. Each line that this check prints as `not found in the new docs` or `not converted` is put right or named in the report with the reason.
 
 ## Report
 

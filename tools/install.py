@@ -6,6 +6,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+import check
 import registry
 import sync
 from sync import digest
@@ -15,6 +16,8 @@ URL = "https://github.com/4wl2d/agent-docs-by-model"
 PROJECT_SKILLS = ("write-agent-docs", "write-agent-skill")
 USER_SKILLS = ("roll-out-agent-docs", "write-agent-docs", "write-agent-skill", "add-model-variant")
 TOOLS = ("notes.py", "sync.py", "check.py")
+FILLER = {w[:5] for w in ("and any are before can for from has have into its not only that the them then there these they this use used "
+                          "when which with you your always never important must").split()}
 
 
 def choose(rows: list, latest: str) -> tuple:
@@ -86,6 +89,28 @@ def unconverted(root: Path) -> list:
     skills = plan({"path": str(root), "kind": "repo", "models": []})["own_skills"]
     names = [s.split(" (")[0] for s in skills if "a place outside the project" not in s]
     return [n for n in names if not (root / ".agents/skill-sources" / n.rsplit("/", 1)[-1]).is_dir()]
+
+
+def _words(text: str) -> set:
+    """The words that carry the content, cut to five letters so that `cent` finds `cents`."""
+    return {w.strip("./-")[:5] for w in re.findall(r"[^\W\d_][\w./-]{2,}", text.lower())} - FILLER
+
+
+def lost_lines(root: Path) -> list:
+    """Lines of the committed AGENTS.md and CLAUDE.md whose content is in neither file now, nor in a nested AGENTS.md."""
+    files = [root / "AGENTS.md", root / "CLAUDE.md", *check.nested_docs(root)]
+    now = _words(" ".join(sync.without_block(sync.read(f)) for f in files if f.is_file()))
+    lost = []
+    for name in ("AGENTS.md", "CLAUDE.md"):
+        try:
+            run = subprocess.run(["git", "-C", str(root), "show", f"HEAD:./{name}"], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        except FileNotFoundError:
+            return []
+        for line in sync.without_block(run.stdout).splitlines() if run.returncode == 0 else []:
+            words = _words(line)
+            if not line.startswith("#") and len(words) > 1 and len(words & now) * 2 < len(words):
+                lost.append(f"{name}: {line.strip()}")
+    return lost
 
 
 def _name(folder: Path, root: Path) -> str:

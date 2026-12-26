@@ -37,7 +37,7 @@ If this file lies in `skills/roll-out-agent-docs/` of a folder that also has `to
 
 The period is 30 days. If the user names another, add `--days N` to every `scan`, `plan` and `install`.
 
-With several projects, write the list to a file in a new temporary folder, and mark each project there when its check passes.
+With several projects, keep the list in a new temporary file, and mark each one when its check passes.
 
 ## Step 3: Do this for each project
 
@@ -48,7 +48,7 @@ With several projects, write the list to a file in a new temporary folder, and m
    |---|---|
    | `no sessions here` | The line ends with `--variant` options for the models used most on this machine. Add all of them to the command in item 3. If it shows only `--variant HOST=VARIANT`, ask the user for the host and model. `python3 REPO/tools/agent_docs.py which --model MODEL` prints the variant |
    | `placed by name only`, `skipped as rare`, `could not be read` | Copy the line into the report and go on |
-   | `not a project` | Report it and go on |
+   | `not a project` | Report it |
 
 3. Run `python3 REPO/tools/agent_docs.py install --project PATH`. It keeps text that is already there.
 
@@ -59,7 +59,7 @@ With several projects, write the list to a file in a new temporary folder, and m
    | `problem:` with `is missing` | Repeat this item to write the missing notes. Item 4 fills them |
    | `problem:` with `is a link` | If the line says `delete the link` and `git -C PATH status --short --ignored LINK` prints nothing, delete only the link. Otherwise ask the user first |
    | `problem: FILE` with other text | Someone else wrote or changed FILE. Copy what is new in it: facts into `AGENTS.md`, lines for one model into `.agents/models/<variant>.md`, changes to a generated skill into `.agents/skill-sources/`. Then run `git -C PATH status --short --ignored FILE`. If it prints nothing, git has the file: delete it. If it prints anything, ask the user before you delete it |
-   | `is a link to`, and `nothing was installed` | Ask the user if `AGENTS.md` may become a real file with the same text, and take the next project meanwhile. After a yes, run `cp PATH/AGENTS.md PATH/AGENTS.tmp && mv PATH/AGENTS.tmp PATH/AGENTS.md` and repeat this item |
+   | `is a link to`, and `nothing was installed` | Ask the user if `AGENTS.md` may become a real file with the same text, and take the next project meanwhile. After a yes, run `cd PATH && cp AGENTS.md A.tmp && mv A.tmp AGENTS.md` and repeat this item |
 
 4. Fill the docs. Follow `REPO/skills/write-agent-docs/gpt-luna.md` from its step 2, in `PATH`, and the format in `REPO/format/docs.md`. Existing rules move to their section and stay. Do not change other docs of the project. Text that would fit better there stays in `AGENTS.md`, and the report suggests the move. A command goes in after it ran. Only a slow, paid or destructive one, or one that needs something missing here, gets "not run" with that reason.
 5. Convert the skills that `plan` lists after `skill(s) of its own`.
@@ -75,7 +75,8 @@ With several projects, write the list to a file in a new temporary folder, and m
 
    | The last line, or an error | What to do |
    |---|---|
-   | `0 error(s)` | Go on. Explain the warnings that are left in the report |
+   | `not found in the new docs`, `not converted` | Do what the line says |
+   | `0 error(s)` | Go on. Explain the other warnings in the report |
    | `error: sync: FILE` | Treat the line like a `problem:` line in item 3, then repeat this item. After a no from the user, report the project as open and take the next one |
    | Another error | Fix what the line names and repeat this item. After two tries with the same error, report the project as open |
 

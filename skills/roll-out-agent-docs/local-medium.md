@@ -62,6 +62,8 @@ Last command:
 
 | The output says | Do this |
 |---|---|
+| `not found in the new docs` | put the line back under its heading if it is a rule or fact of the project; otherwise name it under `Rules removed` |
+| `not converted` | leave it, step 5 covers it |
 | `0 error(s)` | compare the git lines with step 3. New ones may name only files from limit 1. Write the report |
 | `unfilled slot` | fill it or delete its line. The check names five for each file and counts the rest |
 | `error: sync:` | the line says what to do, but the user has to decide. Leave the file or link, and put the line under `Open` |
