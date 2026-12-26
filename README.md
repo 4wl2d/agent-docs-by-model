@@ -12,6 +12,8 @@ Give an agent this repository and a prompt, for example:
 
 "This project" can also be named projects or all projects. The agent starts at [AGENTS.md](AGENTS.md), finds the version written for its own model, and does the rest. It does not commit anything.
 
+Codex keeps `.agents/` read-only in its default sandbox and has no network there. Approve those steps when it asks, or start it as described in [docs/hosts.md](docs/hosts.md).
+
 To have the skills at hand in every project without naming the repository:
 
 ```bash

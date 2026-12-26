@@ -49,6 +49,7 @@ Run every command in the root folder of the project. `git rev-parse --show-tople
 
    | The old folder | What to do |
    |---|---|
+   | Its host is not in `.agents/agent-docs.json`, such as `.claude/skills/` without `claude-code` (`plan` says `stays`) | Keep it and report it, because nothing writes the skill there again |
    | All its limits, commands and files are in the sources, `git status --short --ignored OLD_FOLDER` prints nothing, and `git ls-files OLD_FOLDER` lists its files | Delete it |
    | One of these is not true | Ask the user before you delete it |
    | Another skill folder is only a link to it | Delete the link too, with `rm LINK` and no slash at the end |
@@ -74,7 +75,7 @@ You are finished when every variant has a version or a "No version for" line, an
 
 Clone `https://github.com/4wl2d/agent-docs-by-model` into a new temporary folder, called `REPO`, and run `python3 REPO/tools/agent_docs.py install --project .`. If the output asks for `--variant HOST=VARIANT`, ask the user for the hosts and models, and run it again with one option for each, such as `--variant claude-code=claude-haiku`. `python3 REPO/tools/agent_docs.py which --model MODEL` prints the variant.
 
-If the user wants only the skill, do not install. Read `REPO/format/skills.md` and `REPO/variants/<variant>/` in place of `.agents/format/`. Use a temporary folder in place of `.agents/skill-sources/`. `python3 REPO/tools/agent_docs.py plan --project .` prints the variants. If it prints `no sessions here`, ask the user for the models. In place of step 8, save each version as `<skill>/SKILL.md` in the skill folder that `REPO/docs/hosts.md` names for its host, with its scripts and references next to it and their new paths in the text. If variants share a folder, save only the one with the highest `explicitness` in `REPO/registry/models.json`. The contract goes into the report only.
+If the user wants only the skill, do not install. Do what `REPO/docs/without-install.md` says in place of the steps that need `.agents/`.
 
 ## Report
 

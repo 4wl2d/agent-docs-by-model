@@ -33,7 +33,7 @@ Not for a single rule or command. That is a line in `AGENTS.md`, see `write-agen
 
 1. Copy its scripts and references into the source folder. Only `scripts/`, `references/`, `assets/` and `agents/` reach the hosts, so other files go into one of them, and the text gets the new path.
 2. Compare the old folder with the sources. Behaviour, limits, scripts and references all have to be there.
-3. If git holds the old folder unchanged or a copy exists, delete it. Otherwise the user's approval is required first, because the deletion is final. A host folder that is only a link to the old one goes with it. All this comes before `sync.py`, because the script does not overwrite a file it did not write.
+3. If git holds the old folder unchanged or a copy exists, delete it. Otherwise the user's approval is required first, because the deletion is final. A host folder that is only a link to the old one goes with it. A folder whose host is not in `.agents/agent-docs.json`, such as `.claude/skills/` without Claude Code, stays as it is, because nothing writes the skill there again. `plan` marks it `stays`. Name it in the report. All this comes before `sync.py`, because the script does not overwrite a file it did not write.
 
 ## Rules for the text
 

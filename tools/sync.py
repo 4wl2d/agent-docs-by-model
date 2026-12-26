@@ -43,6 +43,10 @@ HOSTS = {
     "pi": {"skills": ".agents/skills", "notes": ""},
 }
 
+# Skill folders that a project may have had before, and the host each belongs to.
+SKILL_FOLDERS = {".claude/skills": "claude-code", ".kent/skills": "kent", ".codex/skills": "codex", ".grok/skills": "grok",
+                 ".cursor/skills": "cursor", ".hermes/skills": "hermes", ".kimi-code/skills": "kimi"}
+
 AGENTS_BLOCK = """## Model notes
 
 The rules above are the same for every model. How to work with them differs, and is written per model in `.agents/models/`.
@@ -80,6 +84,13 @@ def manifest(root: Path) -> dict:
         return json.loads(read(path))
     except ValueError as error:
         raise SystemExit(f"{path} is damaged ({error}); repair it or restore it from git")
+
+
+def written_again(folder: str, hosts) -> bool:
+    """Whether the readers of a skill folder get a converted skill back from this script."""
+    if folder in SKILL_FOLDERS:
+        return SKILL_FOLDERS[folder] in hosts
+    return any(HOSTS[h]["skills"] == folder for h in hosts if h in HOSTS)
 
 
 def split_frontmatter(text: str) -> tuple:

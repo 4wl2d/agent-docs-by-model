@@ -59,9 +59,8 @@ def plan(project: dict) -> dict:
     for name in ("AGENTS.md", "CLAUDE.md"):
         path = root / name
         files[name] = "link" if path.is_symlink() else "exists" if path.is_file() else "absent"
-    skills = sorted({p.parent for folder in {h["skills"] for h in sync.HOSTS.values()} | {
-        ".codex/skills", ".grok/skills", ".cursor/skills", ".hermes/skills", ".kimi-code/skills"}
-        for p in root.glob(f"{folder}/*/SKILL.md")})
+    skills = sorted({p.parent for folder in {h["skills"] for h in sync.HOSTS.values()} | set(sync.SKILL_FOLDERS)
+                     for p in root.glob(f"{folder}/*/SKILL.md")})
     manifest, damaged = root / ".agents/agent-docs.json", ""
     if manifest.is_file():
         try:
@@ -69,7 +68,9 @@ def plan(project: dict) -> dict:
             skills = [s for s in skills if (s / "SKILL.md").resolve() not in generated]
         except SystemExit as error:
             damaged = str(error)
-    skills = [_name(s, root) for s in skills]
+    present = {} if damaged else {**installed_hosts(root), **hosts}
+    skills = [_name(s, root) + ("" if not present or sync.written_again(s.parent.relative_to(root).as_posix(), present)
+                                else " (stays: its host is not installed here)") for s in skills]
     models = {r["model"]: registry.resolve(r["model"]) for r in rows}
     used = [f"{r['model']} in {r['host']} ({r['sessions']} sessions, {r['subagent_sessions']} subagents)" for r in rows if r not in skipped]
     return {"path": str(root), "kind": project["kind"], "installed": manifest.is_file(), "damaged": damaged, "hosts": hosts,

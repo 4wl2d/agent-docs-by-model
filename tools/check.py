@@ -162,6 +162,10 @@ def check_core(report: Report, root: Path, local: bool) -> None:
     for heading in empty_sections(own):
         if heading not in ("Commands", "Done"):
             report.warn("AGENTS.md", f"'{heading}' is empty; delete the heading")
+    commands = [line for line in own.partition("\n## Commands")[2].partition("\n## ")[0].splitlines()
+                if re.match(r"\s*[-*] ", line) and "`" in line]
+    if commands and all("not run" in line for line in commands):
+        report.warn("AGENTS.md", "every command is marked 'not run'; run the tests once, which is part of writing these docs")
     if not sync.BLOCK.search(text):
         report.error("AGENTS.md", "no model-notes block; run sync.py")
     check_markers(report, "AGENTS.md", own)
@@ -316,6 +320,21 @@ def check_ignored(report: Report, root: Path, config: dict) -> None:
                                         "tell the user, or run sync.py in each checkout if only generated folders are listed")
 
 
+def check_lost_skills(report: Report, root: Path, config: dict) -> None:
+    """A converted skill must not vanish for a host that gets no generated copy."""
+    try:
+        run = subprocess.run(["git", "-C", str(root), "diff", "HEAD", "--relative", "--no-renames", "--name-only", "--diff-filter=D", "-z"],
+                             capture_output=True, text=True)
+    except FileNotFoundError:
+        return
+    for name in filter(None, run.stdout.split("\0")):
+        match = re.fullmatch(r"(\.[\w-]+/skills)/([^/]+)(/SKILL\.md)?", name)
+        if match and (root / ".agents/skill-sources" / match[2]).is_dir() and not sync.written_again(match[1], config["hosts"]):
+            folder = f"{match[1]}/{match[2]}"
+            report.error(folder, "was deleted, but its host is not in .agents/agent-docs.json, so nothing writes the skill there again; "
+                                 f"bring it back with `git checkout HEAD -- {folder}`")
+
+
 def check_project(root: Path) -> Report:
     report = Report()
     if not (root / ".agents/agent-docs.json").is_file():
@@ -336,6 +355,7 @@ def _check(report: Report, root: Path, config: dict) -> Report:
         check_claude(report, root, config)
         check_ignored(report, root, config)
         check_skills(report, root, config)
+        check_lost_skills(report, root, config)
     changed, problems = sync.sync(root, check=True)
     for name in changed:
         report.error(name, "is out of date; run sync.py")

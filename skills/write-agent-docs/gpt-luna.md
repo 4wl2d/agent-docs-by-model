@@ -9,7 +9,7 @@ description: "Write or update a project's agent docs. Use when AGENTS.md or the 
 **Output:** `AGENTS.md`, nested `AGENTS.md` files and the notes in `.agents/models/`, true today and in the format of `.agents/format/docs.md`.
 **Check:** `python3 .agents/tools/sync.py`, then `python3 .agents/tools/check.py`. It passes when the last line starts with `0 error(s)`.
 
-The check and the project's own commands in step 4, tests included, are part of this skill. Run them without a separate request, because the docs list only commands that were tried or are marked "not run".
+**Tests:** a request for these docs is also the user's request to run the project's tests and other quick commands once, because the docs list only commands that were tried. "Nobody asked for tests" is not a reason for "not run".
 
 Not for README files and other text for people. For a procedure with several steps, use `write-agent-skill`.
 
@@ -50,6 +50,8 @@ Run every command in the root folder of the project, which `git rev-parse --show
    | Plain from the code or README, or enforced by a tool | Nowhere |
    | A script deploys, publishes, migrates or deletes data | Under `Ask first`, with its effect. If no doc asked for that before, say so in the report |
 
+   Every model reads `AGENTS.md`, so write the check without a condition such as "when the user asks for testing".
+
    After its title and one sentence, `AGENTS.md` has these headings in this order: `Ask first`, `Commands`, `Rules`, `Traps`, `Where to look`, `Done`. Leave text between the markers of another tool as it is. Each rule is one full sentence in a list, with its exception inside it.
 6. Fill the model notes. `.agents/agent-docs.json` lists the variants. For each one whose notes have to change, read `.agents/format/<variant>/guide.md`, then fill the slots in `.agents/models/<variant>.md` as "Missing data" says. If that file is missing, start from the `model-notes.md` next to the guide. If there is no check command, delete all lines about the check. Keep the other lines and their style, because they were written for that model. Add no project facts except the check commands, written as in `AGENTS.md`.
 7. Run the check, and again after each fix:
@@ -79,7 +81,7 @@ Clone `https://github.com/4wl2d/agent-docs-by-model` into a new temporary folder
 
 `python3 REPO/tools/agent_docs.py which` prints your host and variant. With `--model MODEL` it prints the variant of another model.
 
-If the user wants only the text, do not install. Read `REPO/format/docs.md` and `REPO/variants/<variant>/` in place of `.agents/format/`, and skip steps 3 and 7. Write notes for your own model and the others the user names. Put them where the host reads them (`REPO/docs/hosts.md`), or into the answer.
+If the user wants only the text, do not install. Do what `REPO/docs/without-install.md` says in place of the steps that need `.agents/`.
 
 ## Report
 

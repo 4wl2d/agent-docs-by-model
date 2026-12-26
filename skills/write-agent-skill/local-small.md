@@ -23,7 +23,7 @@ Run the commands in the root folder of the project, which `git rev-parse --show-
 
 1. Read `.agents/agent-docs.json`. The names under `variants` are the versions to write. If the file is missing, get a checkout of `https://github.com/4wl2d/agent-docs-by-model`, called REPO, and run `python3 REPO/tools/agent_docs.py install --project .`. If it asks for `--variant HOST=VARIANT`, ask the user for the host and the model, and run it again with that option. `python3 REPO/tools/agent_docs.py which --model MODEL` prints the variant.
 
-If the user wants no install, ask for the hosts and models. Read `REPO/format/skills.md` and `REPO/variants/` instead of `.agents/format/`, and use a new temporary folder instead of `.agents/skill-sources/`. In place of the last command, save each version as `NAME/SKILL.md` in the skill folder that `REPO/docs/hosts.md` names for its host, with its scripts and references next to it and their new paths in the text. If variants share a folder, save there only the one with the highest `explicitness` in `REPO/registry/models.json`. If the old skill is still in that folder, save nothing there and write that under `Open`. Put the contract under the report.
+If the user wants no install, ask for the hosts and models, and do what `REPO/docs/without-install.md` says in place of the steps that need `.agents/`. If the old skill is still in a host folder, save nothing there and write that under `Open`. Put the contract under the report.
 
 2. Read `.agents/format/skills.md` and the source of the procedure. If the skill exists already, run `realpath FOLDER` on its folder. If the folder is in the project but the result is outside it, or a plugin, submodule or lock file names the folder, change nothing, tell the user and stop, because it belongs to something else. Otherwise go to step 3, and if the last row does not fit it, say so under `Open` in the report. For a new skill decide:
 
@@ -60,7 +60,7 @@ Run each command or script that only tests, builds or lints once. Write `(not ru
 
 5. For each VARIANT from step 1, one at a time: read `.agents/format/VARIANT/guide.md` and `.agents/format/VARIANT/SKILL.md`. Fill that template from the contract. Leave out its first two lines, so that the file starts with `---`. Save it as `.agents/skill-sources/NAME/VARIANT.md`. If the user says that a model should not run the skill, add the line ``No version for `VARIANT`: REASON`` to the contract instead.
 
-6. Only for an existing skill that was not in `.agents/skill-sources/` before: tell the user "The new sources are in `.agents/skill-sources/NAME/`. Compare them with the old folder, and delete the old folder and every link to it if nothing is missing and it is in git." Wait for the answer. If the old folder or a link stays, the last command prints an error about it. Put that error under `Open`.
+6. Only for an existing skill that was not in `.agents/skill-sources/` before: tell the user "The new sources are in `.agents/skill-sources/NAME/`. Compare them with the old folder, and delete the old folder and every link to it if nothing is missing and it is in git." Wait for the answer. If the host of the old folder is not in `.agents/agent-docs.json`, such as `.claude/skills/` without `claude-code`, do not say this: the old folder stays, because nothing writes the skill there again. Write it under `Open`. If the old folder or a link stays, the last command prints an error about it. Put that error under `Open`.
 
 ## Finish
 

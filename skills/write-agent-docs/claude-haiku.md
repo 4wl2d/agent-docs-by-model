@@ -83,7 +83,7 @@ Clone `https://github.com/4wl2d/agent-docs-by-model` into a new temporary folder
 
 `python3 REPO/tools/agent_docs.py which` prints your host and variant. With `--model MODEL` it prints the variant of another model.
 
-If the user wants only the text, do not install. Read `REPO/format/docs.md` and `REPO/variants/<variant>/` in place of `.agents/format/`, and skip steps 3 and 8. Put the notes for a model where its host reads them (`REPO/docs/hosts.md`), or into the answer. `python3 REPO/tools/agent_docs.py plan --project PATH` prints the variants and writes nothing. If it prints `no sessions here`, take your own variant and that of each other model the user names.
+If the user wants only the text, do not install. Do what `REPO/docs/without-install.md` says in place of the steps that need `.agents/`.
 
 ## Report
 

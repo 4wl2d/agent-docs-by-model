@@ -454,5 +454,47 @@ class OddStores(unittest.TestCase):
             self.assertTrue(scan._temporary(Path("/tmp/tool")))
 
 
+class SkillsOfOtherHosts(test_tools.Project):
+    """A skill in the folder of a host that is not installed must stay there."""
+    OLD = ".claude/skills/tag-release/SKILL.md"
+
+    def setUp(self):
+        super().setUp()
+        path = self.root / self.OLD
+        path.parent.mkdir(parents=True)
+        path.write_text("---\nname: tag-release\ndescription: Tag a release.\n---\n\nRun `make tag`.\n")
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-qm", "start")
+
+    def lost(self):
+        return [e for e in self.errors() if "nothing writes the skill there again" in e]
+
+    def convert(self):
+        source = self.root / ".agents/skill-sources/tag-release"
+        source.mkdir(parents=True)
+        (source / "contract.md").write_text("# Contract\n")
+
+    def test_plan_marks_the_folder(self):
+        def own(*hosts):
+            rows = [{"host": h, "model": m, "sessions": 2, "subagent_sessions": 0, "last_used": "2026-12-26"} for h, m in hosts]
+            return install.plan({"path": str(self.root), "kind": "repo", "models": rows})["own_skills"]
+        self.assertEqual(own(("claude-code", "claude-opus-5-6")), [".claude/skills/tag-release"])
+        self.assertEqual(own(), [".claude/skills/tag-release"])
+        self.assertIn("(stays: ", own(("codex", "gpt-6.3-astra"))[0])
+        self.install({"claude-code": ["claude-opus"]})
+        self.assertEqual([s for s in own(("codex", "gpt-6.3-astra")) if "tag-release" in s], [".claude/skills/tag-release"])
+
+    def test_check_reports_a_lost_skill(self):
+        self.install({"codex": ["gpt-astra"]})
+        self.convert()
+        self.assertEqual(self.lost(), [])
+        shutil.rmtree((self.root / self.OLD).parent)
+        self.assertEqual(len(self.lost()), 1)
+        git(self.root, "add", "-A")                 # the same when the deletion is staged
+        self.assertEqual(len(self.lost()), 1)
+        self.install({"claude-code": ["claude-opus"]})
+        self.assertEqual(self.lost(), [])
+
+
 if __name__ == "__main__":
     unittest.main()

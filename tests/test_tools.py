@@ -350,6 +350,17 @@ class CheckTest(Project):
             with self.subTest(expected):
                 self.assertTrue(any(expected in w for w in self.added(name, text).warnings))
 
+    def test_docs_without_a_tried_command(self):
+        path, untried = self.root / "AGENTS.md", "every command is marked 'not run'"
+        head, _, rest = path.read_text().partition("## Commands\n")
+        after = rest[rest.index("\n## "):]
+        for commands, expected in (("- Tests: `make test` (not run: nobody asked)\n- Deploy: `make ship` (not run)\n", True),
+                                   ("- Tests: `make test`\n- Deploy: `make ship` (not run)\n", False),
+                                   ("No check command yet. Add it here with the first test.\n", False)):
+            with self.subTest(commands):
+                path.write_text(f"{head}## Commands\n\n{commands}{after}")
+                self.assertEqual(any(untried in w for w in check.check_project(self.root).warnings), expected)
+
     def test_vendored_docs_are_ignored(self):
         self.assertEqual(self.added("node_modules/x/AGENTS.md", "y" * 33_000).errors, [])
 

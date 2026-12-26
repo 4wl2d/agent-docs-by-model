@@ -27,7 +27,7 @@ Run the commands in the root folder of the project, which `git rev-parse --show-
 
 | Case | What you do |
 |---|---|
-| the user wants only the text and no install | read `REPO/format/docs.md` and `REPO/variants/` instead of `.agents/format/`, write notes only for the models that the user names, and leave out the last command. Put the notes where `REPO/docs/hosts.md` says that the host reads them, or into the answer |
+| the user wants only the text and no install | do what `REPO/docs/without-install.md` says in place of the steps that need `.agents/`, only for the models that the user names, and leave out the last command |
 | the file is missing | run `python3 REPO/tools/agent_docs.py install --project .` |
 | the user wants to add a model | run `python3 REPO/tools/agent_docs.py install --project . --variant HOST=VARIANT` for that model. The existing choice stays |
 

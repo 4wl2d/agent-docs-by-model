@@ -5,14 +5,14 @@ Tuned for `gpt-6-luna`. Also read by other Luna versions and by GPT mini and nan
 ## How it reads
 
 - The vendor places it at bounded, repeatable work where a good result is already known, and ranks it last of its four current tiers for software engineering [oai-17].
-- In the version checked last, Codex tells it not to add or run tests unless the user asks for testing or verification [oai-16, oai-18]. A project that says nothing about the check gets none (inference).
+- In the version checked last, Codex tells it not to add or run tests unless the user asks for testing or verification [oai-16, oai-18]. A project that says nothing about the check gets none (inference). In a rollout tried on 2026-12-26 it ran no tests "because testing wasn't requested", although the skill called them part of the job, and it wrote the same condition into the shared docs.
 - Its Codex prompt has no section on coding style or frontend work. It does cover file links, search, batching and shell quoting [oai-19].
 - Codex tells it that the user's instruction comes before skills and files, and that an exception to a rule in a file does not always need approval [oai-13]. A rule without a reason is easy to set aside (inference).
 - When a skill makes it pause, it has to name the skill and summarise the instruction for the user [oai-14].
 
 ## Docs for it
 
-- Write the check as a requirement of the project and as the request to test: the command, what a pass looks like, and that it also holds when the task does not mention tests. "Test where useful" is not a request (inference).
+- Write the check as a requirement of the project and as the request to test: the command, what a pass looks like, and that it also holds when the task does not mention tests. "Test where useful" is not a request (inference). In a skill that needs tests, say that the request for the job is also the user's request to test.
 - Say when a new test is needed. Otherwise it will add none.
 - State the coding conventions that matter here: reuse, scope, a file to use as the pattern. Leave out advice on search and shell commands, which its host gives.
 - Say what to do when a value is missing: where to look, and when to ask.

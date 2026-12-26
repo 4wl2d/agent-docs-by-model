@@ -39,7 +39,7 @@ The generated skill takes the old one's place under the same name, and `sync.py`
 
 1. Copy scripts and references into the source folder. Only `scripts/`, `references/`, `assets/` and `agents/` reach the hosts, so other files go into one of them, and the text gets the new path.
 2. Compare the old folder with the sources, line by line for limits and commands. Add what is missing. Then make sure that the old text can be restored: `git ls-files OLD_FOLDER` lists its files and `git status --short --ignored OLD_FOLDER` prints nothing. Otherwise copy the folder to a temporary folder and name the copy in the report.
-3. Delete the old folder, and with it every host folder that is only a link to it. Step 8 above then writes the new one.
+3. Delete the old folder, and with it every host folder that is only a link to it. A folder whose host is not in `.agents/agent-docs.json`, such as `.claude/skills/` without Claude Code, stays as it is, because nothing writes the skill there again. `plan` marks it `stays`. Name it in the report. Step 8 above then writes the new one.
 
 ## Report
 
