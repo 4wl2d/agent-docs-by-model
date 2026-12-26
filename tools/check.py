@@ -50,6 +50,23 @@ LOCAL_TRAPS = [
 HOST_TOOLS = re.compile(r"\b(apply_patch|str_replace|search_replace|run_terminal_cmd|exec_command)\b")
 
 
+FILLER = {w[:5] for w in ("and any are before can for from has have into its not only that the them then there these they this use used "
+                          "when which with you your always never important must").split()}
+CJK = re.compile("[\u3040-\u30ff\u3400-\u9fff]")       # written without spaces, so each character counts as a word
+
+
+def words(text: str) -> set:
+    """The words that carry the content, cut to five letters so that `cent` finds `cents`. Paths and identifiers stay whole."""
+    found = {w.strip("./-") for w in re.findall(r"[^\W\d_][\w./-]{2,}", CJK.sub(" ", text.lower()))}
+    return ({w if re.search(r"[./_]", w) else w[:5] for w in found} | set(CJK.findall(text))) - FILLER
+
+
+def places(text: str) -> list:
+    """The words of every three lines that follow each other."""
+    lines = text.splitlines()
+    return [words(" ".join(lines[i:i + 3])) for i in range(len(lines))]
+
+
 class Report:
     def __init__(self):
         self.errors, self.warnings = [], []
@@ -77,6 +94,15 @@ def check_wording(report: Report, where: str, text: str, local: bool) -> None:
         found = pattern.search(text)
         if found:
             report.error(where, f"'{' '.join(found.group(0).split())[:60]}' makes Hermes block the whole file")
+    check_style(report, where, prose)
+    if HOST_TOOLS.search(text):
+        report.warn(where, f"names a host's own tool ({HOST_TOOLS.search(text).group(0)}); describe the action")
+    for pattern, why in LOCAL_TRAPS:
+        if local and pattern.search(text):
+            report.error(where, f"'{pattern.search(text).group(0)}' {why}")
+
+
+def check_style(report: Report, where: str, prose: str) -> None:
     shouted = SHOUT.findall(prose)
     if shouted:
         report.warn(where, f"{len(shouted)} rule(s) in capitals ({', '.join(sorted(set(shouted)))}); write them plainly with a reason")
@@ -84,11 +110,6 @@ def check_wording(report: Report, where: str, text: str, local: bool) -> None:
         report.warn(where, "asks for visible or longer thinking; set effort in the host instead")
     if PERSONA.search(prose):
         report.warn(where, "gives the model a persona; it widens the changes some models make")
-    if HOST_TOOLS.search(text):
-        report.warn(where, f"names a host's own tool ({HOST_TOOLS.search(text).group(0)}); describe the action")
-    for pattern, why in LOCAL_TRAPS:
-        if local and pattern.search(text):
-            report.error(where, f"'{pattern.search(text).group(0)}' {why}")
 
 
 def count_rules(text: str, everywhere: bool = False) -> int:
@@ -220,6 +241,14 @@ def check_claude(report: Report, root: Path, config: dict) -> None:
     path = root / "CLAUDE.md"
     if path.resolve() == (root / "AGENTS.md").resolve():
         return
+    if path.is_file():
+        own = sync.without_block(sync.read(path))
+        check_style(report, "CLAUDE.md", without_code(own))
+        core = places(sync.without_block(sync.read(root / "AGENTS.md"))) if (root / "AGENTS.md").is_file() else []
+        lines = [line for line in own.splitlines() if not re.match(r"\s*(#|@|```)", line) and len(words(line)) > 1]
+        twice = [line for line in lines if any(len(words(line) & place) * 3 >= len(words(line)) * 2 for place in core)]
+        if twice:
+            report.warn("CLAUDE.md", f"{len(twice)} line(s) say what AGENTS.md says, which it imports; keep them there only. The first: {twice[0].strip()[:80]}")
     if "claude-code" not in config["hosts"]:
         if path.is_file() and "@AGENTS.md" not in sync.read(path):
             report.warn("CLAUDE.md", "does not import AGENTS.md; put `@AGENTS.md` in it, or delete it if nothing else is left, "
@@ -230,10 +259,6 @@ def check_claude(report: Report, root: Path, config: dict) -> None:
     text = sync.read(path)
     own = sync.without_block(text) if sync.BLOCK.search(text) else text
     check_markers(report, "CLAUDE.md", own)
-    core = sync.read(root / "AGENTS.md") if (root / "AGENTS.md").is_file() else ""
-    twice = [line for line in own.splitlines() if len(line) > 40 and line in core.splitlines()]
-    if twice:
-        report.warn("CLAUDE.md", f"{len(twice)} line(s) are also in AGENTS.md, which it imports; keep them there only")
     if not re.search(r"^@(\./)?AGENTS\.md\s*$", text, re.M):
         report.error("CLAUDE.md", "does not import AGENTS.md, so Claude Code never sees it")
     if len(text.splitlines()) > 200:

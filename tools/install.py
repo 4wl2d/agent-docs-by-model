@@ -16,8 +16,6 @@ URL = "https://github.com/4wl2d/agent-docs-by-model"
 PROJECT_SKILLS = ("write-agent-docs", "write-agent-skill")
 USER_SKILLS = ("roll-out-agent-docs", "write-agent-docs", "write-agent-skill", "add-model-variant")
 TOOLS = ("notes.py", "sync.py", "check.py")
-FILLER = {w[:5] for w in ("and any are before can for from has have into its not only that the them then there these they this use used "
-                          "when which with you your always never important must").split()}
 
 
 def choose(rows: list, latest: str) -> tuple:
@@ -97,15 +95,6 @@ def unconverted(root: Path) -> list:
     return [n for n in names if not (root / ".agents/skill-sources" / n.rsplit("/", 1)[-1]).is_dir()]
 
 
-CJK = re.compile("[\u3040-\u30ff\u3400-\u9fff]")       # written without spaces, so each character counts as a word
-
-
-def _words(text: str) -> set:
-    """The words that carry the content, cut to five letters so that `cent` finds `cents`. Paths and identifiers stay whole."""
-    words = {w.strip("./-") for w in re.findall(r"[^\W\d_][\w./-]{2,}", CJK.sub(" ", text.lower()))}
-    return ({w if re.search(r"[./_]", w) else w[:5] for w in words} | set(CJK.findall(text))) - FILLER
-
-
 def _committed(root: Path, name: str) -> str:
     """A file as the last commit holds it, read through a link; "" if git has none."""
     places, real = [(root, name)], (root / name).resolve()
@@ -153,12 +142,11 @@ def lost_lines(root: Path) -> list:
     """
     files = [root / "AGENTS.md", root / "CLAUDE.md", *check.nested_docs(root)]
     text = "\n".join(sync.without_block(f.read_text(encoding="utf-8", errors="replace")) for f in files if f.is_file())
-    lines, commands = text.splitlines(), _one_line(text)
-    places = [_words(" ".join(lines[i:i + 3])) for i in range(len(lines))]
+    places, commands = check.places(text), _one_line(text)
     lost = {}
     for name in ("AGENTS.md", "CLAUDE.md"):
         for sentence, exact in _statements(sync.without_block(_committed(root, name))):
-            words = set() if exact == [sentence] else _words(sentence)
+            words = set() if exact == [sentence] else check.words(sentence)
             if any(_one_line(e) not in commands for e in exact) or words and all(len(words & place) * 2 < len(words) for place in places):
                 lost.setdefault(sentence, name)
     return [f"{name}: {sentence}" for sentence, name in lost.items()]

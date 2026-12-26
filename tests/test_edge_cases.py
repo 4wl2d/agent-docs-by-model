@@ -259,10 +259,22 @@ class Wording(test_tools.Project):
         line = "- Ask before running `make deploy`, because it changes what customers see."
         (self.root / "CLAUDE.md").write_text(self.read("CLAUDE.md") + line + "\n")
         found = self.warnings(f"# App\n\nYou are a senior engineer.\n\n## Ask first\n\n{line}\n\n## Rules\n\n## Commands\n\n## Done\n\n- Tests pass.\n")
-        for text in ("'Rules' is empty", "persona", "1 line(s) are also in AGENTS.md"):
+        for text in ("'Rules' is empty", "persona", "1 line(s) say what AGENTS.md says"):
             with self.subTest(text):
                 self.assertTrue(any(text in w for w in found), found)
         self.assertTrue(any("'## Commands' is empty" in e for e in self.errors()))
+
+    def test_old_lines_left_in_the_claude_file(self):
+        self.install({"claude-code": ["claude-haiku"]})
+        test_tools.fill(self.root)
+        core, claude = self.read("AGENTS.md"), self.read("CLAUDE.md")
+        (self.root / "AGENTS.md").write_text(core.replace("## Commands", "## Rules\n\n- Amounts are integer cents, never floats, because a float loses one.\n\n## Commands", 1))
+        found = lambda: [w for w in check.check_project(self.root).warnings if w.startswith("CLAUDE.md")]
+        (self.root / "CLAUDE.md").write_text(claude + "\n- Use plan mode for changes in more than three files.\n")
+        self.assertEqual(found(), [])
+        (self.root / "CLAUDE.md").write_text(claude + "\nYou are a senior engineer.\n\n- IMPORTANT: amounts are integer cents, NEVER floats.\n")
+        self.assertEqual(len(found()), 3)
+        self.assertTrue(any("1 line(s) say what AGENTS.md says" in w for w in found()))
 
     def test_rules_and_notes_are_counted_together(self):
         self.install({"codex": ["gpt-astra"]})
