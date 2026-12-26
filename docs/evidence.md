@@ -613,13 +613,13 @@ All of this was run on 2026-12-26, in invented projects with invented session st
 | `claude-opus-5-6` | Claude Code | 2 | complete |
 | `claude-fable-5-2` | Claude Code | 1 | complete |
 | `claude-sonnet-5-6` | Claude Code | 5 | 4 complete; 1 turned the plan-mode line for Claude Code into a rule for every model |
-| `claude-haiku-5-5` | Claude Code | 5 | 3 complete; the first wrote its own rule about new tests into the shared docs, another changed the plan-mode line as Sonnet did |
-| `gpt-6.3-astra` | Codex | 2 | the first deleted the Claude skill, although Claude Code was not among the installed hosts; the second, after the fix, was complete |
-| `gpt-6.2-sol` | Codex | 2 | the same as Astra |
+| `claude-haiku-5-5` | Claude Code | 8 | 5 complete; the first wrote its own rule about new tests into the shared docs, one changed the plan-mode line as Sonnet did, one left the old rules and a persona line in `CLAUDE.md` as well |
+| `gpt-6.3-astra` | Codex | 3 | the first deleted the Claude skill, although Claude Code was not among the installed hosts; the two after the fix were complete |
+| `gpt-6.2-sol` | Codex | 2 | the first had the same fault as Astra; the one after the fix was complete |
 | `gpt-6-luna` | Codex | 5 | 2 complete. The first ran no tests, deleted the Claude skill and changed the plan-mode line. Later one run left the skill unconverted, and one ran no tests, "because this request did not ask for tests" |
-| `gpt-6-luna`, with "and run the tests" at the end of the prompt | Codex | 8 | 6 complete, and the tests ran in all 8. One run lost the rule that amounts are integer cents, one lost the command that regenerates the schema |
+| `gpt-6-luna`, with "and run the tests" at the end of the prompt | Codex | 9 | 7 complete, and the tests ran in all 9. One run lost the rule that amounts are integer cents, one lost the command that regenerates the schema |
 
-What failed was changed in the contract, in every version and, where a script can see it, in `plan` and `check`. The two rules that Luna lost led to the lines `not found in the new docs` in `check`. Run over the results of all the trials, it names both, and otherwise only lines that had really been removed or changed. It compares words, so it can miss a loss: when each list item of three docs in this repository was dropped in turn, it named 52 of 63. The last three Luna runs had a first form of this check and were complete. That is too few to say that it cannot happen again, so look at the diff before you commit. Without the addition to the prompt, Luna still skips the tests at times, because Codex tells it to test only when the user asks.
+What failed was changed in the contract, in every version and, where a script can see it, in `plan` and `check`. The two rules that Luna lost led to the lines `not found in the new docs` in `check`. Run over the results of all the trials, it names both, and otherwise only lines that had really been removed or changed. It compares words, so it can miss a loss: when each list item of three docs in this repository was dropped in turn, it named 52 of 63. The last four Luna runs had this check or its first form and were complete, and so were the last two Haiku runs, after `check` had learned to name rules and persona lines that stay behind in `CLAUDE.md`. That is too few to say that it cannot happen again, so look at the diff before you commit. Without the addition to the prompt, Luna still skips the tests at times, because Codex tells it to test only when the user asks.
 
 The Codex sessions ran with `.agents` opened by `--add-dir` and with network access.
 
