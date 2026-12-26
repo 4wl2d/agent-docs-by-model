@@ -25,7 +25,7 @@ Ask the user only in these cases, and go on with the other projects meanwhile:
 
 - A project name matches several paths.
 - The host refuses a write. Ask for approval to run that step. If the answer is no, leave the project and report it.
-- A file or an old skill folder has to be deleted, and git could not bring it back.
+- A file, a link or an old skill folder has to be deleted, and git could not bring it back.
 - `install` refuses because `AGENTS.md` is a link. Ask if the link may become a real file with the same text.
 - A `problem:` line is about a link and does not say to delete it.
 
@@ -59,12 +59,16 @@ If another detail is unclear, choose the most sensible option, go on, and name t
 
 ## If something goes wrong
 
-- `install` or `sync.py` prints `problem:` and a file name: someone else wrote or changed that file. Carry its content into `AGENTS.md`, the model notes or the skill sources. Delete it if git can bring it back or the user agrees, and run `sync.py` again. If the line says to delete a link, delete only the link, on the same terms.
+- `install` or `sync.py` prints `problem:`. The line says what to do. Run `sync.py` again afterwards.
+  - It names a file that someone else wrote or changed: carry its content into `AGENTS.md`, the model notes or the skill sources. Then delete the file if git can bring it back or the user agrees.
+  - It names a link that points to the wrong place: if it says to delete the link, delete only the link, on the same terms.
+  - It says that notes are missing: run the same `install` command again and fill the new notes.
+  - It names a variant that is not in the repository any more: put the line in the report.
 - `install` prints `kept` and a file name: the project changed that file. Leave it and name it in the report.
 - A project still fails after you have looked for the cause: write down the error and the cause, and take the next project.
 
 ## Report
 
-For each project: its full path, the variants by host, the files written, the folder with copies if `install` made one, rules removed or merged with the reason, skills converted, added or left alone, commands marked "not run", and the result of the check with its warnings.
+For each project: its full path, the variants by host, the files written, the folder with copies if `install` made one, rules removed or merged with the reason, skills converted, added or left alone, commands marked "not run", and the result of the check with its warnings. If you made a choice for the project that nobody had stated, such as when a new test is needed, name it as your choice, for the user to confirm.
 
-Then once for all: hosts that could not be read, models placed by name only or skipped, folders left out with the reason, and anything you assumed. Say that nothing was committed.
+Then once for all: hosts that could not be read, models placed by name only or skipped, folders left out with the reason, the lines that `install` prints as `for the user:` (some hosts load project files only in a trusted folder), and anything else you assumed. Say that nothing was committed.

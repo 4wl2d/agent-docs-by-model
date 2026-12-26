@@ -30,7 +30,7 @@ In the commands, replace REPO and PROJECT with full paths. Put quotes around a p
 | The user says | Do this |
 |---|---|
 | this project, or names none | run `git rev-parse --show-toplevel` in the folder of the session. PROJECT is the path that it prints, also if it is a worktree. If it prints an error, PROJECT is your folder |
-| a path | PROJECT is this path |
+| one or more paths | PROJECT is the first path |
 | one or more names | run `python3 REPO/tools/agent_docs.py scan --all`. Take the path whose last folder has the first name. If several match, ask which one. If none matches, report the name and take the next one |
 | all projects | run `python3 REPO/tools/agent_docs.py plan --all`. Take the first path without `(already installed)`. If every path has it, ask which one to update. Report the paths under `Left out` as folders left out |
 
@@ -47,7 +47,7 @@ It picks the variants from recent use, prints the uncommitted changes and instal
 | `is a link to` and `nothing was installed` | ask the user if `AGENTS.md` may become a real file with the same text. After a yes, run `cp PROJECT/AGENTS.md PROJECT/AGENTS.tmp && mv PROJECT/AGENTS.tmp PROJECT/AGENTS.md`, then the `install` part |
 | `write refused` | ask the user to approve this command, and later writes to `.agents/`, outside the sandbox. After a no, change nothing more and report it |
 | `no sessions here` | nothing was installed. Add the `--variant` options that this line shows to the `install` part, and run that part. If it shows only `--variant HOST=VARIANT`, ask the user for the host and the model; `python3 REPO/tools/agent_docs.py which --model MODEL` prints the variant |
-| `copies are in`, `placed by name only`, `skipped as rare`, `could not be read`, `kept` or `problem:` | keep the line for the report, change nothing about it |
+| `copies are in`, `placed by name only`, `skipped as rare`, `could not be read`, `kept`, `for the user:` or `problem:` | keep the line for the report, change nothing about it |
 | `skill(s) of its own:` with names | keep the names for step 5 |
 
 4. Read `REPO/skills/write-agent-docs/local-medium.md` and follow it for PROJECT up to its section Finish. It fills the docs in the format of `REPO/format/docs.md`. A command goes into the docs after it ran, or with "not run" next to it. Do not run a slow, paid or destructive one just to check it. Do not change other docs, because limit 1 does not cover them. Text that would fit better there stays in `AGENTS.md`; suggest the move under `Open`.
@@ -64,7 +64,7 @@ Last command:
 |---|---|
 | `0 error(s)` | compare the git lines with step 3. New ones may name only files from limit 1. Write the report |
 | `unfilled slot` | fill it or delete its line. The check names five for each file and counts the rest |
-| `error: sync:` | leave the file. The user has to decide, so put the line under `Open` |
+| `error: sync:` | the line says what to do, but the user has to decide. Leave the file or link, and put the line under `Open` |
 | another error | fix the file that it names |
 
 After a fix, run the last command again, at most five times. Then write the report. Copy into it:
@@ -76,6 +76,7 @@ Then add these lines:
 
     Rules removed or merged: RULE and reason, or none
     Commands not run: COMMAND and reason, or none
+    Choices to confirm: CHOICE that you made and nobody had stated, or none
     Skills: NAME and owner if left alone, NAME if to convert, or none
     Open: other projects, folders left out, unknown facts, text for other docs
     Nothing was committed.

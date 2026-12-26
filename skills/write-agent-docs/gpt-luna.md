@@ -6,38 +6,37 @@ description: "Write or update a project's agent docs. Use when AGENTS.md or the 
 # Write agent docs
 
 **Input:** a project folder, and what the user wants changed, if they said so.
-**Output:** `AGENTS.md`, any nested `AGENTS.md` and the notes in `.agents/models/`, true today and in the format of `.agents/format/docs.md`.
+**Output:** `AGENTS.md`, nested `AGENTS.md` files and the notes in `.agents/models/`, true today and in the format of `.agents/format/docs.md`.
 **Check:** `python3 .agents/tools/sync.py`, then `python3 .agents/tools/check.py`. It passes when the last line starts with `0 error(s)`.
 
-The check, and running the project's own commands in step 4, are part of this skill. Test commands are included. Run them without a separate request, because the docs may list only commands that were tried or are marked "not run".
+The check and the project's own commands in step 4, tests included, are part of this skill. Run them without a separate request, because the docs list only commands that were tried or are marked "not run".
 
-Not for README files and other text for people. A procedure with several steps is a skill. For that, use `write-agent-skill`.
+Not for README files and other text for people. For a procedure with several steps, use `write-agent-skill`.
 
 ## Limits
 
-- Change agent docs only. If the code or the CI is wrong, report it and leave it, because the user asked for docs.
-- Write only what you read in a project file or saw in the output of a command. Agents run what these files say, so a made-up command, path or value does damage.
-- Keep the existing rules, because their reason may not show in the code. Remove one only if it is false, a duplicate, or enforced by a tool. These are not rules of the project, so delete them: a persona such as "you are a senior engineer", a request for more thinking, general advice such as "write clean code", and a description that repeats the README or the folder names. Report each removed line with the reason.
-- When you delete a line, also delete the heading, introduction or reference that has no content without it.
-- Do not run a command that is slow (over about five minutes), costs money, or changes or deletes data just to check it. Write "not run" next to it.
-- Codex's default sandbox refuses writes to `.agents/`. Ask for approval to run such a step outside the sandbox. If the approval is refused, stop and report it. Do not write the files to another folder, because no host loads them from there.
+- Change agent docs only. If the code or the CI is wrong, report it and leave it.
+- Write only what you read in a project file, saw in the output of a command or were told by the user. Agents follow these files, so a made-up rule, command or path does damage. A slot in the notes that asks for a decision is different, see "Missing data".
+- Keep the existing rules, because their reason may not show in the code. Remove one only if it is false, a duplicate, or enforced by a tool. These are not rules of the project, so delete them: a persona, a request for more thinking, general advice such as "write clean code", and a description that repeats the README or the folder names.
+- With a deleted line, delete the heading, introduction or reference that has no content without it.
+- Do not run a command that is slow (over about five minutes), costs money, or changes or deletes data just to check it.
+- Codex's default sandbox refuses writes to `.agents/`. Ask for approval to run such a step outside the sandbox. If that is refused, stop and report it. Do not write the files to another folder, because no host loads them there.
 - Do not edit the text between the `agent-docs:begin` and `agent-docs:end` markers, or the files listed under `generated` in `.agents/agent-docs.json`. `sync.py` overwrites them.
 
 ## Steps
 
-Run every command in the root folder of the project. `git rev-parse --show-toplevel` prints it.
+Run every command in the root folder of the project, which `git rev-parse --show-toplevel` prints.
 
-1. Look for `.agents/agent-docs.json`. If it is missing, follow "Format not installed" first.
-2. Read `.agents/format/docs.md`. Before you change a doc, run `git status --short --ignored FILE` for it. If it prints anything, including an error, copy the doc to a new temporary folder first; `mktemp -d` makes one. If you ran `install` in this session, skip this for every file it wrote: it copied `AGENTS.md` and `CLAUDE.md` if that was needed and printed the folder.
+1. Look for `.agents/agent-docs.json`. If it is missing, or the user wants to add a model, follow "Install" first.
+2. Read `.agents/format/docs.md`. Before you change a doc, run `git status --short --ignored FILE`. If it prints anything, including an error, copy the doc to a new temporary folder first; `mktemp -d` makes one. Skip this for a file that `install` wrote in this session: it made the needed copies and printed the folder.
 3. Run `python3 .agents/tools/check.py`. Each error is something to fix. Add what the user asked for.
 4. Collect the facts from the CI files, then manifests and scripts, then existing docs, then the code. Run each command that you will list:
 
    | Result | What to write |
    |---|---|
-   | It works | The command |
-   | It works, but tests fail | The command. The failure goes into the report |
+   | It runs | The command. If tests fail, put that into the report |
    | It is slow, costs money, changes data, or needs something missing here | The command, with "not run" and the reason next to it |
-   | It does not exist | The right one from the CI files. If there is none, nothing, and a line in the report |
+   | It does not exist | The right one from the CI files. If there is none, only a line in the report |
    | The project has no check command at all | Under `Commands`: "No check command yet. Add it here with the first test." Under `Done`: nothing about a check, and at least the line "The report says what changed, which commands ran with their result, and what was not checked." |
 
 5. Write each fact in one place:
@@ -50,38 +49,44 @@ Run every command in the root folder of the project. `git rev-parse --show-tople
    | Plain from the code or README, or enforced by a tool | Nowhere |
    | A script deploys, publishes, migrates or deletes data | Under `Ask first`, with its effect. If no doc asked for that before, say so in the report |
 
-   After the title and one sentence, `AGENTS.md` has these headings, in this order: `Ask first`, `Commands`, `Rules`, `Traps`, `Where to look`, `Done`. Leave out an empty one, except `Commands` and `Done`. The marked block stays at the end, and text between the markers of another tool stays as it is. Each rule is one full sentence in a list, with its exception inside it.
-6. Fill the model notes. `.agents/agent-docs.json` lists the variants. For each one whose notes have to change, read `.agents/format/<variant>/guide.md`, then fill the slots in `.agents/models/<variant>.md`. If the file is missing, start from the `model-notes.md` next to the guide. If there is no check command, delete all lines about the check. Keep the other lines and their style, because they were written for that model. Add no project facts except the check commands, written as in `AGENTS.md`.
-7. Run the check:
+   After its title and one sentence, `AGENTS.md` has these headings in this order: `Ask first`, `Commands`, `Rules`, `Traps`, `Where to look`, `Done`. Leave text between the markers of another tool as it is. Each rule is one full sentence in a list, with its exception inside it.
+6. Fill the model notes. `.agents/agent-docs.json` lists the variants. For each one whose notes have to change, read `.agents/format/<variant>/guide.md`, then fill the slots in `.agents/models/<variant>.md` as "Missing data" says. If that file is missing, start from the `model-notes.md` next to the guide. If there is no check command, delete all lines about the check. Keep the other lines and their style, because they were written for that model. Add no project facts except the check commands, written as in `AGENTS.md`.
+7. Run the check, and again after each fix:
 
    | What you see | What to do |
    |---|---|
-   | `unfilled slot` | Fill every slot in that file, or delete its line. Run the check again |
+   | `unfilled slot` | Fill every slot in that file as "Missing data" says |
    | `is empty` | Delete that heading. `Commands` and `Done` have to stay, so fill them as in step 4 |
-   | `is out of date` | Run `sync.py` again |
+   | `no version for` | Leave it and report it. It is work for `write-agent-skill` |
+   | `problem:` or `error: sync:` with a file or link that exists | Copy what is new in it into `AGENTS.md`, the model notes or `.agents/skill-sources/`. If `git status --short --ignored FILE` prints nothing, delete it; with a link, only the link. Otherwise ask the user first, because nobody could restore it |
    | Another error | Fix what the line names. After two tries with the same error, stop and report it |
    | A warning | Do what the line says, or explain it in the report |
 
 ## Missing data
 
-- A slot has no answer in the project: delete its line. Do not write a likely answer.
-- You cannot tell if a rule is still true: keep it and name it in the report.
-- Two sources disagree about a command: take the one that works when you run it, and report the other.
-- Two sources disagree about a rule or an approval: ask the user.
+- A slot asks for a fact that the project does not have: delete its line.
+- A slot asks for a decision that the project has not made, such as when a new test is needed: write the smallest usual answer, such as "you fix a bug", only in the notes, because `AGENTS.md` binds every model. Report it as your choice, for the user to confirm.
+- You cannot tell if a rule is still true: keep it and report it.
+- Two sources disagree about a command: take the one that works when you run it, and report the other. About a rule or an approval: ask the user.
 
-## Format not installed
+## Install
 
-Clone `https://github.com/4wl2d/agent-docs-by-model` into a new temporary folder, called `REPO` here, and run `python3 REPO/tools/agent_docs.py install --project PATH`, where `PATH` is the project folder. If the output asks for `--variant HOST=VARIANT`, run the install again with that option for your model, and for each other model the user names. `python3 REPO/tools/agent_docs.py which` prints your host and variant. With `--model MODEL` it prints the variant of another model.
+Clone `https://github.com/4wl2d/agent-docs-by-model` into a new temporary folder, called `REPO`. `PATH` is the project folder.
 
-If the user wants only the text, do not install. Read `REPO/format/docs.md` and `REPO/variants/<variant>/` in place of `.agents/format/`, and skip steps 3 and 7. `python3 REPO/tools/agent_docs.py plan --project PATH` prints the variants and writes nothing. If it prints `no sessions here`, take your own variant and that of each other model the user names.
+- The format is missing: run `python3 REPO/tools/agent_docs.py install --project PATH`. If the output asks for `--variant HOST=VARIANT`, run it again with that option for your model and the others the user names.
+- A model has to be added: run the install with `--variant HOST=VARIANT` for that model. The existing choice stays.
+
+`python3 REPO/tools/agent_docs.py which` prints your host and variant. With `--model MODEL` it prints the variant of another model.
+
+If the user wants only the text, do not install. Read `REPO/format/docs.md` and `REPO/variants/<variant>/` in place of `.agents/format/`, and skip steps 3 and 7. Write notes for your own model and the others the user names. Put them where the host reads them (`REPO/docs/hosts.md`), or into the answer.
 
 ## Report
 
 - Changed: each file, what and why, and the folder of its copy if you made one
-- Commands that ran: each with its result
-- Marked "not run": each with the reason
+- Commands: each with its result, or "not run" and the reason
 - Lines removed: each with the reason, or "none"
+- Your choices: each answer you chose for a slot, or "none"
 - Wrong in the code or CI: what you saw, or "nothing"
 - Check: the last line of `check.py`
 
-Stop when the check passes and the report is written.
+Stop when the report is written and the check passes or shows only errors that step 7 sends to the report.

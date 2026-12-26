@@ -43,7 +43,11 @@ Finish one project before the next. With more than five, you may give each to a 
 2. Run `python3 REPO/tools/agent_docs.py install --project PATH`. It keeps existing text and adds marked blocks.
    - `copies are in FOLDER`: git did not hold `AGENTS.md` or `CLAUDE.md` as they were. Name the folder in the report.
    - `kept FILE`: the project has its own version of it. Name it in the report.
-   - `problem: FILE`: someone else wrote or changed it. Carry its content into `AGENTS.md`, the notes in `.agents/models/` or the skill sources, then delete it if git can bring it back or the user agrees. Step 5 syncs again. If the line is about a link, delete the link on the same terms if the line says so, and ask otherwise.
+   - `for the user:`: put the line into the report.
+   - `problem:`: the line says what to do, and step 5 syncs again.
+     - A file that someone else wrote or changed: carry its content into `AGENTS.md`, the notes in `.agents/models/` or the skill sources, then delete it if git can bring it back or the user agrees.
+     - A link that points to the wrong place: if the line says to delete it, delete only the link on the same terms. Otherwise ask.
+     - Notes that are missing: run the same `install` again. A variant that is not in the repository any more: put the line into the report.
 3. Fill the docs as `REPO/skills/write-agent-docs/grok.md` describes. The format is `REPO/format/docs.md`. Existing rules move to their section, and a command goes in after it ran or marked "not run". Text that would fit better in another doc stays in `AGENTS.md` during a rollout; suggest the move in the report.
 4. Convert each skill that `plan` lists as the project's own, as `REPO/skills/write-agent-skill/grok.md` describes. Leave a skill that another tool installs and updates (plugin, submodule, lock file), or that `plan` marks as a link to a place outside the project, and name it in the report. Write a new skill only if it meets the conditions in `REPO/format/skills.md`; none is a normal result.
 5. In the project, run `python3 .agents/tools/sync.py`, then the `check` from the proof.
@@ -52,6 +56,6 @@ Finish one project before the next. With more than five, you may give each to a 
 
 ## Report
 
-For each project: its path, the variants by host, files written, rules removed or merged with the reason, skills converted, added or left alone, commands marked "not run", and the last line of `check` with its warnings.
+For each project: its path, the variants by host, files written, rules removed or merged with the reason, skills converted, added or left alone, commands marked "not run", and the last line of `check` with its warnings. If you made a choice for the project that nobody had stated, such as when a new test is needed, name it as your choice, for the user to confirm.
 
-Then once: hosts that could not be read, models placed by name only or skipped, and projects or folders left out with the reason. Say that nothing was committed.
+Then once: hosts that could not be read, models placed by name only or skipped, projects or folders left out with the reason, and the `for the user:` lines (some hosts load project files only in a trusted folder). Say that nothing was committed.

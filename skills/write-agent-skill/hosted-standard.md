@@ -14,6 +14,7 @@ Not for a single rule or command. That is a line in `AGENTS.md`; use `write-agen
 ## Approvals and limits
 
 - Ask the user before deleting an old skill folder that is not committed in git, because it cannot be restored.
+- Leave a skill folder as it is if it lies behind a link to a place outside the project, or if a plugin, submodule or lock file names it. It belongs to something else. Name it in the report.
 - Do not run a slow, paid or destructive command just to check it. Mark it "not run" in the skill.
 - If a write is refused, ask for approval to run that step outside the sandbox. Codex's default sandbox makes `.agents/` read-only. Do not write the files somewhere else.
 - Do not edit generated folders. They are listed under `generated` in `.agents/agent-docs.json`.
@@ -24,14 +25,14 @@ Not for a single rule or command. That is a line in `AGENTS.md`; use `write-agen
 1. **Check that the format is installed.** Look for `.agents/agent-docs.json` in the project.
    - It is there: go on.
    - It is missing: get a checkout of `https://github.com/4wl2d/agent-docs-by-model`, called `REPO` here, and run `python3 REPO/tools/agent_docs.py install --project PATH`. If it prints `no recent sessions to choose from`, ask the user which hosts and models are used here. Find each variant with `python3 REPO/tools/agent_docs.py which --model ID`, and run `install` again with `--variant HOST=VARIANT` for each. After the install, fill the slots in `AGENTS.md` and `.agents/models/` with `write-agent-docs`, because `check.py` counts empty slots as errors.
-   - The user wants only the skill and no install: read the same files in `REPO/format/` and `REPO/variants/<variant>/`. `python3 REPO/tools/agent_docs.py plan --project PATH` prints the variants to write. In place of step 7, put the finished `SKILL.md` for each model into the folder that its host reads, which `REPO/docs/hosts.md` lists.
+   - The user wants only the skill and no install: read the same files in `REPO/format/` and `REPO/variants/<variant>/`, and use a temporary folder in place of `.agents/skill-sources/`. `python3 REPO/tools/agent_docs.py plan --project PATH` prints the variants to write. In place of step 7, put each finished `SKILL.md`, with its scripts and references next to it, into the folder that its host reads, which `REPO/docs/hosts.md` lists. If several models read one folder, the version for the least capable of them goes there. Put the contract into the report and not into a host folder.
 2. **Decide if a new skill is justified.** Read `.agents/format/skills.md`. All three have to hold: the task comes back and cannot be guessed from the code, there is a source for the procedure, and the result can be checked. If one is missing, make the smaller form, report it, and stop here:
    - One fact or rule: a line in `AGENTS.md`.
    - A fixed series of commands: a script, with one line in `AGENTS.md`.
    - General advice: nothing.
 
    An existing skill is converted or changed as asked. If it fails one of the three conditions, say so in the report.
-3. **Choose the name:** a verb and an object, such as `write-release-notes`. It has to be unique among the project's skills and the user's personal ones. An existing skill keeps its name; say in the report if it breaks this rule. Name the skill under `Where to look` in `AGENTS.md`, with the condition for using it, such as "Tagging a version: skill `write-release-notes`". Codex shows a model only the names of skills.
+3. **Choose the name:** a verb and an object, such as `write-release-notes`. It has to be unique among the project's skills and the user's personal ones. An existing skill keeps its name; say in the report if it breaks this rule. Name the skill under `Where to look` in `AGENTS.md`, with the condition for using it, such as "Tagging a version: skill `write-release-notes`". Codex shows a model only the names of skills. If there is no `AGENTS.md`, put this line into the report.
 4. **Write the contract** in `.agents/skill-sources/<skill>/contract.md`: outcome, when to use it and when not, what must hold, the check, and required text. When you change a skill, change the contract first. When you convert one, do item 1 of "Converting an existing skill" now.
 5. **Test the commands.** Run each command of the skill once, or mark it "not run". Put a fixed series of commands into a script in `scripts/`, and run the script.
 6. **Write one version per variant.** `.agents/agent-docs.json` lists them under `variants`. For each one:

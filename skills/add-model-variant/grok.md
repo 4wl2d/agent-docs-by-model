@@ -6,7 +6,7 @@ description: "Add a model to the agent-docs-by-model repository. Use when a mode
 # Add a model variant
 
 **Result:** the model has a checked place in `registry/models.json`: an existing variant with the reason it fits, or a variant of its own.
-**Proof:** `python3 tools/validate.py` ends with `0 error(s)`, and `python3 tools/agent_docs.py which --model ID` prints the intended variant for the new id and still prints the old one for its neighbours.
+**Proof:** `python3 tools/validate.py` ends with `0 error(s)`, `python3 -m unittest discover -s tests` ends with `OK`, and `python3 tools/agent_docs.py which --model ID` prints the intended variant for the new id and still prints the old one for its neighbours.
 
 End the turn when the proof holds and the report is written, or when only a question to the user is left. If two different fixes for the same error fail, finish the rest and end with the error in the report.
 

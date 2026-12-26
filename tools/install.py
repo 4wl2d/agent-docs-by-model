@@ -135,6 +135,15 @@ def save_copies(root: Path) -> str:
     return folder
 
 
+def installed_hosts(root: Path) -> dict:
+    """The hosts and variants of an earlier install, without those that this repository no longer has."""
+    if not (root / ".agents/agent-docs.json").is_file():
+        return {}
+    old = {h: [v for v in variants if v in registry.VARIANTS]
+           for h, variants in sync.manifest(root).get("hosts", {}).items() if h in sync.HOSTS}
+    return {h: variants for h, variants in old.items() if variants}
+
+
 def install(root: Path, hosts: dict, user: bool = False) -> tuple:
     """Install or refresh. Returns (written, kept, problems).
 

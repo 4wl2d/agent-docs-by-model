@@ -28,7 +28,7 @@ For one doc use `write-agent-docs`, for one skill `write-agent-skill`, for a new
 Do every step, in this order. A step is done when you have seen its result.
 
 1. Set `REPO`. If this skill was started from a checkout of its repository, use that. Otherwise clone `https://github.com/4wl2d/agent-docs-by-model` into a new temporary folder. Result: `python3 REPO/tools/agent_docs.py --help` prints the commands (it needs Python 3.9 or later and git).
-2. Only if projects are given by name, not by path: run `python3 REPO/tools/agent_docs.py scan --all`. Result: a path for each name.
+2. Use a path from the prompt as it is. Only for projects given by name, run `python3 REPO/tools/agent_docs.py scan --all`. Result: a path for each project.
 3. Run `python3 REPO/tools/agent_docs.py plan` with `--project PATH` or `--all`. "Recent" is 30 days. If the prompt gives another period, add `--days N` to every `scan`, `plan` and `install`, because `install` reads the sessions again. Result: each project has a line `HOST: VARIANT`. Use this choice.
    - `Left out`: the folders below this line are not git repositories. Leave them alone and name them in the report.
    - `no sessions here`: add the `--variant HOST=VARIANT` options that this line prints to `install`.
@@ -42,8 +42,10 @@ Finish one project before you start the next. If there are more than five and su
 2. Run `python3 REPO/tools/agent_docs.py install --project PATH`. Result: lines with `wrote`, and no `problem`.
    - `copies are in FOLDER`: git did not hold `AGENTS.md` or `CLAUDE.md` as they were. Name the folder in the report.
    - `kept FILE`: leave the file and name it in the report.
+   - `for the user:`: write the line into the report.
    - `problem: FILE`: someone else wrote or changed it. Move its facts to `AGENTS.md`, its lines for one model to `.agents/models/<variant>.md` and changes to a generated skill to `.agents/skill-sources/`. Then delete the file if git can bring it back. If it cannot, ask first.
-   - `problem:` about a link: if the line says to delete the link and git can bring it back, delete only the link. Otherwise ask first.
+   - `problem:` about a link that points to the wrong place: if the line says to delete the link and git can bring it back, delete only the link. Otherwise ask first.
+   - Any other `problem:`: do what the line says. Missing notes: run this step again. A variant that is not in the repository any more: write the line into the report.
 3. Fill the docs. Follow `REPO/skills/write-agent-docs/kimi.md` and `REPO/format/docs.md`. Result: no slot in double braces is left, every old rule is in its section or in the report, and each command ran or is marked "not run".
 4. Convert each skill that `plan` lists as the project's own. Follow `REPO/skills/write-agent-skill/kimi.md`. Leave a skill that another tool installs and updates (plugin, submodule, lock file), or that `plan` marks as a link to a place outside the project. Result: each skill is converted, or named in the report with the reason. Write a new skill only if it meets the conditions in `REPO/format/skills.md`; none is a normal result.
 5. In the project, run `python3 .agents/tools/sync.py`, then the proof. Result: `0 error(s)`. After three attempts with the same error, write it into the report and go on.
@@ -54,5 +56,6 @@ When all projects are done, read both lists again. Result: every step has its re
 ## Report
 
 - For each project: path, variants by host, files written, rules removed or merged with the reason, skills converted, added or left alone, commands marked "not run", last line of the check with its warnings.
-- Once: hosts that could not be read, models placed by name only or skipped, projects and folders left out with the reason.
+- For each project: every choice that you made and nobody had stated, such as when a new test is needed, for the user to confirm.
+- Once: hosts that could not be read, models placed by name only or skipped, projects and folders left out with the reason, and the `for the user:` lines (some hosts load project files only in a trusted folder).
 - A sentence that nothing was committed.

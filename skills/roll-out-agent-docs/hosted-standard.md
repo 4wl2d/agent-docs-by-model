@@ -18,7 +18,7 @@ Not for a single doc line (`write-agent-docs`), a single skill (`write-agent-ski
 ## What you may change
 
 - Without asking, in the projects in scope: every `AGENTS.md`, `CLAUDE.md`, the folder `.agents/`, the skill and notes files that the tools generate, and the old folder of a skill you convert.
-- Ask the user before deleting an old skill folder or notes file that is not committed in git, because it cannot be restored.
+- Ask the user before deleting a file, link or old skill folder that is not committed in git, because it cannot be restored.
 - Ask the user before replacing an `AGENTS.md` that is a link with a real file. This comes up only if `install` refuses because of the link.
 - Ask for approval if the host refuses a write, and then run that step again. If the answer is no, leave the project and report it. Do not get the same effect another way.
 - Not part of this job: source code, other docs, commits, pushes, host settings, hooks and the home folder. If something there needs work, say so in the report.
@@ -47,11 +47,14 @@ Two more limits:
 Finish one project, with its check, before you start the next. If this host has subagents and the request covers many projects, you may give separate projects to separate subagents. Each one gets this file, `REPO`, one path and the period.
 
 1. Run `git status --short` and keep the output. Changes that are already there belong to the user. Build on them, and do not revert or commit them.
-2. Run `python3 REPO/tools/agent_docs.py install --project PATH`. It keeps text that is already there and ends with `next: fill every ...`. Look for these lines:
+2. Run `python3 REPO/tools/agent_docs.py install --project PATH`. It keeps text that is already there and ends with `next: fill every ...`. A `problem:` line says what to do. Look for these lines:
    - `copies are in FOLDER`: git did not hold `AGENTS.md` or `CLAUDE.md` as they were. Name the folder in the report.
    - `kept`: leave the file and name it in the report.
-   - `problem`: someone else wrote or changed the file, and the check fails while it is there. Move its facts to `AGENTS.md`, its lines for one model to `.agents/models/<variant>.md` and changes to a generated skill to `.agents/skill-sources/`. Then delete it, as "What you may change" allows.
-   - `problem` about a link: if the line says to delete the link and git can bring it back, delete only the link. Otherwise ask the user first.
+   - `for the user:`: copy the line into the report.
+   - `problem:` and a file: someone else wrote or changed the file, and the check fails while it is there. Move its facts to `AGENTS.md`, its lines for one model to `.agents/models/<variant>.md` and changes to a generated skill to `.agents/skill-sources/`. Then delete it, as "What you may change" allows.
+   - `problem:` and a link: it points to the wrong place. If the line says to delete the link and git can bring it back, delete only the link. Otherwise ask the user first.
+   - `problem:` and notes that are missing: run the same `install` command again.
+   - `problem:` and a variant that is not in the repository any more: copy the line into the report.
 3. Fill the docs. Follow `REPO/skills/write-agent-docs/hosted-standard.md` and the format in `REPO/format/docs.md`. Move existing rules to their section and lose none. Text that would fit better in another doc stays in `AGENTS.md`; suggest the move in the report. A command goes in after it ran, or marked "not run". Do not run a slow, paid or destructive command just to check it.
 4. Convert each skill that the plan lists as the project's own. Follow `REPO/skills/write-agent-skill/hosted-standard.md`. Leave a skill as it is if another tool installs and updates it (a plugin, a submodule, a lock file), or if the plan marks it as a link to a place outside the project. Name it in the report. Write a new skill only if it meets the conditions in `REPO/format/skills.md`. No new skill is a normal result.
 5. In the project, run `python3 .agents/tools/sync.py`. Then run `python3 REPO/tools/agent_docs.py check --project PATH`. Fix each error and run both again until the last line says `0 error(s)`. If the same error is still there after three different fixes, put it in the report and go on.
@@ -67,6 +70,7 @@ For each project:
 - files written, and rules removed or merged with the reason
 - skills converted, added or left alone
 - commands marked "not run"
+- choices that you made and nobody had stated, such as when a new test is needed, for the user to confirm
 - the last line of the check, and its warnings
 
 Once for all projects:
@@ -74,4 +78,5 @@ Once for all projects:
 - hosts that could not be read
 - models placed by name only or skipped as rare
 - projects and folders left out, with the reason
+- the `for the user:` lines from `install`, because some hosts load project files only in a trusted folder
 - a statement that nothing was committed

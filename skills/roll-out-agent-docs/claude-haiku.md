@@ -54,9 +54,10 @@ If there are several projects, write the list to a file in a new temporary folde
    | The output says | What to do |
    |---|---|
    | `kept` | Someone changed that file. Leave it and report it |
+   | `copies are in`, `for the user:`, `not in this repository any more` | Copy the line into the report |
+   | `problem:` with `is missing` | Repeat this item to write the missing notes. Item 4 fills them |
    | `problem:` with `is a link` | If the line says `delete the link` and `git -C PATH status --short --ignored LINK` prints nothing, delete only the link. Otherwise ask the user first |
    | `problem: FILE` with other text | Someone else wrote or changed FILE. Copy what is new in it: facts into `AGENTS.md`, lines for one model into `.agents/models/<variant>.md`, changes to a generated skill into `.agents/skill-sources/`. Then run `git -C PATH status --short --ignored FILE`. If it prints nothing, git has the file: delete it. If it prints anything, ask the user before you delete it |
-   | `copies are in` | Git did not hold `AGENTS.md` or `CLAUDE.md` as they were. Copy the line into the report |
    | `is a link to`, and `nothing was installed` | Ask the user if `AGENTS.md` may become a real file with the same text, and take the next project meanwhile. After a yes, run `cp PATH/AGENTS.md PATH/AGENTS.tmp && mv PATH/AGENTS.tmp PATH/AGENTS.md` and repeat this item |
 
 4. Fill the docs. Follow `REPO/skills/write-agent-docs/claude-haiku.md` from its step 2, in `PATH`. The format is `REPO/format/docs.md`. Existing rules move to their section and stay. Do not change other docs of the project. Text that would fit better there stays in `AGENTS.md`, and the report suggests the move. A command goes in after it ran, or with "not run" next to it. Do not run a slow, paid or destructive one just to check it.
@@ -82,6 +83,6 @@ You are finished when every project in the list passed its check after your last
 
 ## Report
 
-For each project: its path, the variants for each host, the files written, the folder with copies if there is one, rules removed or merged with the reason, skills converted, added or left alone, commands marked "not run", the last line of the check, and its warnings.
+For each project: its path, the variants for each host, the files written, the folder with copies if there is one, rules removed or merged with the reason, skills converted, added or left alone, commands marked "not run", the last line of the check, and its warnings. Add each choice that you made and nobody had stated, such as when a new test is needed, for the user to confirm.
 
-Then once: hosts that could not be read, models placed by name only or skipped, and projects or folders left out with the reason. Say that nothing was committed. If a project is open, say that the request is not finished.
+Then once: hosts that could not be read, models placed by name only or skipped, projects or folders left out with the reason, and the `for the user:` lines. Say that nothing was committed. If a project is open, say that the request is not finished.

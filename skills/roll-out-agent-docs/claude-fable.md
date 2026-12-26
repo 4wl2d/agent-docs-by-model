@@ -25,13 +25,13 @@ The rollout is finished when every project in scope has passed the proof, or is 
 
 If a command fails, find the cause and work through it. A write that the host refuses is different: ask for approval to run that step, and if the answer is no, leave the project and report it.
 
-`problem:` in the output names a file that someone else wrote or changed. Carry its content into `AGENTS.md`, the model notes or the skill sources, delete it if git can bring it back or the user agrees, and run `sync.py` again. If the line is about a link, delete the link on the same terms if the line says so, and ask otherwise. `kept` names a file that was changed in the project; it stays and goes into the report.
+A line that starts with `problem:` says what to do. It can name a file that someone else wrote or changed. Carry its content into `AGENTS.md`, the model notes or the skill sources before you delete it. It can also name a link that points to the wrong place, or notes that are missing. If it names a variant that `REPO` no longer has, put the line in the report. Delete a file or link only if git can bring it back or the user agrees, and run `sync.py` again. `kept` names a file that was changed in the project; it stays and goes into the report.
 
-Wait for the user only for a project name that matches several paths, a refused write, a link that has to become a real file or folder, or a file or folder to delete that git could not bring back. Do the other projects meanwhile.
+Wait for the user only for a project name that matches several paths, a refused write, a link that has to become a real file or folder, or something to delete that git could not bring back. Do the other projects meanwhile.
 
 ## Scope and variants
 
-The prompt sets the scope. "This project" is the current folder, also if that is a worktree. For named projects, take the paths from `scan --all`, and report a name that matches none. "All projects" is what `plan --all` lists. It also names the folders that it leaves out because they are not git repositories. Leave those alone and list them in the report.
+The prompt sets the scope. "This project" is the current folder, also if that is a worktree. A path that the user gives is used as it is. For a name, take the path from `scan --all`, and report a name that matches none. "All projects" is what `plan --all` lists. It also names the folders that it leaves out because they are not git repositories. Leave those alone and list them in the report.
 
 "Recent" is 30 days. For another period give `--days N` to `scan`, `plan` and `install`, because each reads the threads again.
 
@@ -52,6 +52,6 @@ Take one project through its check before the next. If the request covers many p
 
 ## Report
 
-For each project: its path, the variants by host, the files written, the folder with copies if `install` made one, rules removed or merged with the reason, skills converted, added or left alone, commands marked "not run", and the result of the check with its warnings.
+For each project: its path, the variants by host, the files written, the folder with copies if `install` made one, rules removed or merged with the reason, skills converted, added or left alone, commands marked "not run", and the result of the check with its warnings. If you made a choice for the project that nobody had stated, such as when a new test is needed, name it as your choice, for the user to confirm.
 
-Then once for all: hosts that could not be read, models placed by name only or skipped, and folders left out with the reason. Say that nothing was committed.
+Then once for all: hosts that could not be read, models placed by name only or skipped, folders left out with the reason, and the lines that `install` prints as `for the user:` (some hosts load project files only in a trusted folder). Say that nothing was committed.

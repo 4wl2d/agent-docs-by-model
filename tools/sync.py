@@ -234,7 +234,8 @@ def sync(root: Path, check: bool = False) -> tuple:
     links = {name: foreign_link(root, name) for name in wanted}
     for link in sorted(set(filter(None, links.values()))):
         inside = root.resolve() in (root / link).resolve().parents
-        problems.append(f"{link} is a link to another skill folder; delete the link, then sync again" if inside else
+        problems.append(f"{link} is a link to another skill folder; delete the link if git can bring it back "
+                        "or the user agrees, then sync again" if inside else
                         f"{link} is a link out of this project, so nothing was generated there; ask before replacing it with a folder")
     blocked |= {name for name, link in links.items() if link}
     if (root / "CLAUDE.md").is_symlink() and "CLAUDE.md" in edits and root.resolve() not in (root / "CLAUDE.md").resolve().parents:
@@ -248,7 +249,8 @@ def sync(root: Path, check: bool = False) -> tuple:
         mine = known.get(path.resolve(), set())
         if path.is_file() and clean(path.read_bytes()) != data[name] and digest(path.read_bytes()) not in mine:
             what = "was edited after it was generated" if mine else "already exists"
-            problems.append(f"{name} {what}; move the change into .agents/ and delete the file, then sync again")
+            problems.append(f"{name} {what}; move its content into .agents/, "
+                            "delete the file if git can bring it back or the user agrees, then sync again")
             blocked.add(name)
             if name.endswith("/SKILL.md") and not mine:     # someone else's skill: keep out of its folder
                 blocked |= {other for other in wanted if other.startswith(name[:-len("SKILL.md")])}

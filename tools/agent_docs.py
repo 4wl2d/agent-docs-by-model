@@ -30,6 +30,11 @@ import scan  # noqa: E402
 import sync  # noqa: E402
 
 
+# What a host asks of its user before it loads a project's files.
+HOST_NEEDS = {"grok": "Grok loads project docs and skills only in a folder that you trust (it asks, or start it with --trust)",
+              "hermes": "Hermes loads project skills only after `hermes skills trust`"}
+
+
 def usage(args) -> dict:
     """The scan report. A folder named by the user keeps its own path: the
     threads of a worktree are counted with its repository, but files go where
@@ -189,6 +194,7 @@ def cmd_install(args) -> int:
                 sys.exit(f"{error}; nothing was installed")
     failed = False
     for root, hosts in targets:
+        hosts = hosts or install.installed_hosts(root)      # without new sessions the earlier choice is refreshed
         if not hosts:
             print(f"{root}: no recent sessions to choose from; pass --variant HOST=VARIANT")
             failed = True
@@ -205,6 +211,8 @@ def cmd_install(args) -> int:
         for problem in problems:
             print(f"  problem: {problem}")
         failed = failed or bool(problems)
+        for host in sorted(set(hosts) & set(HOST_NEEDS)):
+            print(f"  for the user: {HOST_NEEDS[host]}")
         if not args.user:
             print("  next: fill every {{slot}} in AGENTS.md and .agents/models/, then run check")
     return 1 if failed else 0

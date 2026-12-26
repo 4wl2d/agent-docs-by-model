@@ -21,9 +21,11 @@ Do one skill per session.
 
 Run the commands in the root folder of the project, which `git rev-parse --show-toplevel` prints. NAME is the name of the skill.
 
-1. Read `.agents/agent-docs.json`. The names under `variants` are the versions to write. If the file is missing, get a checkout of `https://github.com/4wl2d/agent-docs-by-model`, called REPO, and run `python3 REPO/tools/agent_docs.py install --project .`. If it asks for `--variant HOST=VARIANT`, ask the user for the host and the model, and run it again with that option. `python3 REPO/tools/agent_docs.py which --model MODEL` prints the variant. If the user wants no install, ask for the hosts and models, and read `REPO/format/skills.md` and `REPO/variants/` instead of `.agents/format/`. In place of the last command, save each version as `NAME/SKILL.md` in the skill folder of its host, which the table in `REPO/docs/hosts.md` names.
+1. Read `.agents/agent-docs.json`. The names under `variants` are the versions to write. If the file is missing, get a checkout of `https://github.com/4wl2d/agent-docs-by-model`, called REPO, and run `python3 REPO/tools/agent_docs.py install --project .`. If it asks for `--variant HOST=VARIANT`, ask the user for the host and the model, and run it again with that option. `python3 REPO/tools/agent_docs.py which --model MODEL` prints the variant.
 
-2. Read `.agents/format/skills.md` and the source of the procedure. If the skill exists already, go to step 3, and if the last row does not fit it, say so under `Open` in the report. Otherwise decide:
+If the user wants no install, ask for the hosts and models. Read `REPO/format/skills.md` and `REPO/variants/` instead of `.agents/format/`, and use a new temporary folder instead of `.agents/skill-sources/`. In place of the last command, save each version as `NAME/SKILL.md` in the skill folder that `REPO/docs/hosts.md` names for its host, with its scripts and references next to it and their new paths in the text. If variants share a folder, save there only the one with the highest `explicitness` in `REPO/registry/models.json`. If the old skill is still in that folder, save nothing there and write that under `Open`. Put the contract under the report.
+
+2. Read `.agents/format/skills.md` and the source of the procedure. If the skill exists already, run `realpath FOLDER` on its folder. If the folder is in the project but the result is outside it, or a plugin, submodule or lock file names the folder, change nothing, tell the user and stop, because it belongs to something else. Otherwise go to step 3, and if the last row does not fit it, say so under `Open` in the report. For a new skill decide:
 
 | What it is | Do this |
 |---|---|
@@ -32,7 +34,7 @@ Run the commands in the root folder of the project, which `git rev-parse --show-
 | a task that happens only once, general advice, or a result that nobody can check | tell the user why it is no skill, then stop |
 | a task that comes back and has a result to check | go to step 3 |
 
-3. An existing skill keeps its name. A new name is a verb and an object, such as `write-release-notes`. Run `ls .agents/skill-sources .agents/skills .claude/skills .kent/skills ~/.agents/skills ~/.claude/skills ~/.codex/skills ~/.kent/skills ~/.hermes/skills` and choose a name that is not in the list. Errors about missing folders are normal. If `AGENTS.md` does not name the skill yet, add it under `Where to look` with its condition, such as "Tagging a version: skill `write-release-notes`", because Codex shows a model only the names of skills.
+3. An existing skill keeps its name. If that is not a verb and an object, or another skill has it too, say so under `Open`. A new name is a verb and an object, such as `write-release-notes`. Run `ls .agents/skill-sources .agents/skills .claude/skills .kent/skills ~/.agents/skills ~/.claude/skills ~/.codex/skills ~/.kent/skills ~/.hermes/skills` and choose a name that is not in the list. Errors about missing folders are normal. If `AGENTS.md` does not name the skill yet, add it under `Where to look` with its condition, such as "Tagging a version: skill `write-release-notes`", because Codex shows a model only the names of skills. If there is no `AGENTS.md`, write this line under `Open`.
 
 4. Write `.agents/skill-sources/NAME/contract.md`, or change it first if it exists. Use this form. The values are an example:
 

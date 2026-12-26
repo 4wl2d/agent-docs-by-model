@@ -6,7 +6,7 @@ description: "Add a model to the agent-docs-by-model repository. Use when a mode
 # Add a model variant
 
 **Result:** the model has a checked place in `registry/models.json`: an existing variant with the reason it fits, or a variant of its own.
-**Proof:** `python3 tools/validate.py`. Expected: the last line starts with `0 error(s)`.
+**Proof:** `python3 tools/validate.py`. Expected: the last line starts with `0 error(s)`. Then `python3 -m unittest discover -s tests`. Expected: the last line is `OK`.
 
 Work in a checkout of the repository, not in a project. To install docs in a project, use `roll-out-agent-docs`.
 

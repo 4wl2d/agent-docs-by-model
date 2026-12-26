@@ -22,7 +22,7 @@ Replace REPO and PROJECT with full paths. Put quotes around a path that contains
 
 1. REPO is the folder that holds `tools/agent_docs.py`. If you do not have it, run `cd "$(mktemp -d)" && git clone https://github.com/4wl2d/agent-docs-by-model && cd agent-docs-by-model && pwd`. The last line is REPO. If this fails, ask the user for a folder with a checkout.
 
-2. If the user gave a path, that is PROJECT. If the user means this project, run `git rev-parse --show-toplevel`. PROJECT is the path that it prints, or your folder if it prints an error. If the user gave names or wants all projects, run `python3 REPO/tools/agent_docs.py scan --all | grep "^/"`. Show the list, ask which one to do now, and wait. Folders marked `(folder)` are not in git, so do one only if the user names it.
+2. If the user gave one or more paths, the first is PROJECT. If the user means this project, run `git rev-parse --show-toplevel`. PROJECT is the path that it prints, or your folder if it prints an error. If the user gave names or wants all projects, run `python3 REPO/tools/agent_docs.py scan --all | grep "^/"`. Show the list, ask which one to do now, and wait. Folders marked `(folder)` are not in git, so do one only if the user names it.
 
 3. Run this one command:
 
@@ -35,7 +35,7 @@ Replace REPO and PROJECT with full paths. Put quotes around a path that contains
 | `is a link to` and `nothing was installed` | ask the user if `AGENTS.md` may become a real file with the same text. After a yes, run `cp PROJECT/AGENTS.md PROJECT/AGENTS.tmp && mv PROJECT/AGENTS.tmp PROJECT/AGENTS.md`, then the `install` part |
 | `write refused` | ask the user to approve this command, and later writes to `.agents/`, outside the sandbox. After a no, stop and report it |
 | `no sessions here` | nothing was installed. Add the `--variant` options that this line shows to the `install` part, and run that part. If it shows only `--variant HOST=VARIANT`, ask the user for the host and the model; `python3 REPO/tools/agent_docs.py which --model MODEL` prints the variant |
-| `copies are in`, `placed by name only`, `skipped as rare`, `could not be read`, `kept`, `problem:` or `skill(s) of its own` | keep the line for the report |
+| `copies are in`, `placed by name only`, `skipped as rare`, `could not be read`, `kept`, `for the user:`, `problem:` or `skill(s) of its own` | keep the line for the report |
 
 4. Open `PROJECT/AGENTS.md`. Fill the slots, which are the texts in double braces:
 
@@ -67,6 +67,7 @@ Then write the report. Copy into it:
 Then add these lines:
 
     Commands not run: COMMANDS
+    Choices to confirm: CHOICE that you made and no file states, or none
     Open: slots that you deleted, other projects, folders left out, text in CLAUDE.md that belongs in AGENTS.md
     No rule was removed, and nothing was committed.
 

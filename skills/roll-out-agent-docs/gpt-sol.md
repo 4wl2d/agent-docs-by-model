@@ -13,7 +13,7 @@ description: "Install agent docs and skills for the models in use. Use when aske
 
 ## Limits and approval
 
-- The request covers every `AGENTS.md`, `CLAUDE.md`, `.agents/`, the generated skill and notes files, and the old folder of a skill you convert, in the projects in scope. Changing them needs no approval, with three exceptions: a step that the sandbox refuses, the deletion of a file or folder that git cannot bring back, and the replacement of a link with a real file or folder.
+- The request covers every `AGENTS.md`, `CLAUDE.md`, `.agents/`, the generated skill and notes files, and the old folder of a skill you convert, in the projects in scope. Changing them needs no approval, with three exceptions: a step that the sandbox refuses, the deletion of a file, link or folder that git cannot bring back, and the replacement of a link with a real file or folder.
 - It does not cover source code, other docs, commits, pushes, host settings, hooks or the home folder. Text that would be better off in another doc stays in `AGENTS.md`, and the report suggests the move.
 - Codex's default sandbox refuses writes to `.agents/` and to other projects, with an error such as "write refused" or "Operation not permitted". It also refuses the network access for a clone. The user's approval is required to run such a step outside the sandbox, so ask for it and name the projects. If it is refused, leave that project as it is and report it. Do not write the files to another folder.
 - Do not open the conversation text of a session. `plan` and `scan` read the model, folder and time, and that is enough.
@@ -41,7 +41,7 @@ Take one project through all steps before the next. If the request covers many p
 
 1. Run `git status --short`. Result: a list of changes that were there first.
 2. Run `python3 REPO/tools/agent_docs.py install --project PATH`. For a project without sessions, add the `--variant HOST=VARIANT` options that `plan` prints. Result: the output lists the files written, and a folder with copies if git did not hold `AGENTS.md` or `CLAUDE.md` as they were.
-3. Fill every slot in `AGENTS.md` and `.agents/models/`. If nothing true belongs in a slot, delete its line. Follow `REPO/skills/write-agent-docs/gpt-sol.md` and the format in `REPO/format/docs.md`. Existing rules move to their section. Result: no text in double braces is left.
+3. Fill every slot in `AGENTS.md` and `.agents/models/`. If a slot asks for a fact that the project does not have, delete its line. Follow `REPO/skills/write-agent-docs/gpt-sol.md` and the format in `REPO/format/docs.md`. Existing rules move to their section. Result: no text in double braces is left.
 4. Convert each skill that `plan` listed as the project's own. Follow `REPO/skills/write-agent-skill/gpt-sol.md`. Write a new skill only if it meets the conditions in `REPO/format/skills.md`. No new skill is a normal result.
 5. Run `python3 .agents/tools/sync.py` in the project, then the check from "Done when". Result: `0 error(s)`.
 6. Run `git status --short` again and compare it with step 1. Result: only files under "Limits" are new or changed.
@@ -52,8 +52,10 @@ Take one project through all steps before the next. If the request covers many p
 |---|---|
 | The user's request differs from this file | Follow the request |
 | Another tool installs and updates a skill (plugin, submodule, lock file), or `plan` marks it as a link to a place outside the project | Leave it and name it in the report |
-| `install` or `sync.py` prints `problem:` and a file | Someone else wrote or changed that file. Carry its content into `AGENTS.md`, the model notes or the skill sources, delete it if git can bring it back or the user approves, and run `sync.py` again |
-| The `problem:` line is about a link | If it says to delete the link, delete only the link, on the same terms. Otherwise the user's approval is required |
+| `install` or `sync.py` prints `problem:` | Do what the line says, as the next three rows describe, and run `sync.py` again |
+| A `problem:` line names a file that someone else wrote or changed | Carry its content into `AGENTS.md`, the model notes or the skill sources. Then delete it if git can bring it back or the user approves |
+| A `problem:` line names a link that points to the wrong place | If it says to delete the link, delete only the link, on the same terms. Otherwise the user's approval is required |
+| A `problem:` line says that notes or a variant are missing | For notes, run the same `install` command again and fill them. A variant that is not in the repository any more goes into the report |
 | `install` refuses because `AGENTS.md` is a link | The user's approval is required to replace the link with a real file, because the user's setup changes. Ask, and run `install` again after a yes |
 | `install` prints `kept` and a file | It was changed in this project. Leave it and name it in the report |
 | A permission, a hook or a policy refuses another step | Stop that step and report it. Do not reach the same effect another way |
@@ -61,6 +63,6 @@ Take one project through all steps before the next. If the request covers many p
 
 ## Report
 
-For each project: its path, the variants by host, the files written, the folder with copies if `install` made one, rules removed or merged with the reason, skills converted, added or left alone, commands marked "not run", and the result of the check with its warnings.
+For each project: its path, the variants by host, the files written, the folder with copies if `install` made one, rules removed or merged with the reason, skills converted, added or left alone, commands marked "not run", and the result of the check with its warnings. If you made a choice for the project that nobody had stated, such as when a new test is needed, name it as your choice, for the user to confirm.
 
-Then once for all: hosts that could not be read, models placed by name only or skipped, folders left out with the reason, and the sentence that nothing was committed.
+Then once for all: hosts that could not be read, models placed by name only or skipped, folders left out with the reason, the lines that `install` prints as `for the user:` (some hosts load project files only in a trusted folder), and the sentence that nothing was committed.

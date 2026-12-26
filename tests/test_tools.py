@@ -365,6 +365,18 @@ class CommandLineTest(Project):
                              text=True, env={**clean, "HOME": str(self.root.parent), **(env or {})}, input=stdin, cwd=self.root)
         return run.returncode, run.stdout, run.stderr
 
+    def test_install_without_sessions_refreshes_the_earlier_choice(self):
+        code, out, _ = self.run_tool("install")
+        self.assertEqual((code, "no recent sessions" in out), (1, True), out)
+        self.run_tool("install", "--variant", "codex=gpt-astra")
+        notes = self.root / ".agents/models/gpt-astra.md"
+        notes.unlink()
+        self.assertIn("run install again", self.run_tool("check")[1])
+        code, out, _ = self.run_tool("install")
+        self.assertEqual(code, 0, out)
+        self.assertTrue(notes.is_file())
+        self.assertEqual(json.loads(self.read(".agents/agent-docs.json"))["hosts"], {"codex": ["gpt-astra"]})
+
     def test_plan_install_check_from_usage(self):
         stores.build(self.root.parent, self.root, stores.repo(self.root.parent / "other"))
         code, out, _ = self.run_tool("plan")
@@ -373,6 +385,8 @@ class CommandLineTest(Project):
             self.assertIn(text, out)
         code, out, _ = self.run_tool("install")
         self.assertEqual(code, 0, out)
+        self.assertIn("for the user: Grok loads", out)
+        self.assertNotIn("Hermes loads", out)
         self.assertEqual(self.run_tool("check")[0], 1)
         fill(self.root)
         self.assertEqual(self.run_tool("check")[:2], (0, f"{self.root}\n0 error(s), 0 warning(s)\n"))
