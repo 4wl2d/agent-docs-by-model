@@ -24,12 +24,12 @@ Work in a checkout of the repository. To install docs in a project, use `roll-ou
 3. Collect sources: the vendor's prompting guide, the model or system card, the chat template of an open model, and the system prompt that its usual host gives it. Open each one. A search result or an older guide is only a lead. Result: each source is in `docs/evidence.md` under a new id, with its page and date, in your own words. Your own conclusions are marked "inference".
 4. Decide with this table.
 
-| What the sources show | Do this |
+| What the sources and tests show | Do this |
 |---|---|
 | No difference that would change the text | Share the existing variant. Write the reason in `why` |
 | At least one difference that makes the closest text wrong or wasteful for this model | Make a new variant |
-| No usable source, and the model can be run here | Ask for approval of the cost, then run the four probes in `docs/variants.md` |
-| No usable source, and the probes cannot run | Leave `fit` as `family`, and say so in the report |
+| No usable source, and the model can be run here | Ask for approval of the cost, then run the four probes in `docs/variants.md`. Their table gives the level |
+| No usable source, and the probes cannot run or are not approved | Leave `fit` as `family`, and say so in the report |
 
 5. Edit `registry/models.json`. The first matching pattern wins, so a narrow pattern stands before a broad one.
 6. For a new variant, start from the closest variant of the same level and change only what the evidence supports. Write one file at a time:

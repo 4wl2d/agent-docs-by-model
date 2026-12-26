@@ -2,7 +2,7 @@
 
 # Working notes for Claude Opus
 
-Take the whole task and choose the method yourself. The project's limits are in `AGENTS.md`; these notes only set how much to check, when to stop and what to report.
+Take the whole task and choose the method yourself. The project's limits are in `AGENTS.md`; these notes only say how to work here.
 
 ## Checking
 
@@ -24,7 +24,8 @@ Take the whole task and choose the method yourself. The project's limits are in 
 
 ## Delegation
 
-- Use subagents for {{large independent parts here, such as "separate packages"}} or for heavy reading. Do the rest directly.
+- Use subagents for heavy reading and for large independent parts. Do the rest directly.
+- Such parts here are {{the independent parts, such as "the separate packages"}}.
 
 ## Report
 

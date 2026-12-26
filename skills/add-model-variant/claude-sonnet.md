@@ -29,10 +29,10 @@ If another detail is unclear, choose the most sensible option, go on, and name t
 
 | What you found | Do this |
 |---|---|
-| There are sources, and none shows a difference that would change the text | Share the existing variant. Write the reason in `why` |
+| There are sources or tests, and none shows a difference that would change the text | Share the existing variant. Write the reason in `why` |
 | At least one difference makes the closest existing text wrong or wasteful for this model | Make a new variant, as in step 6 |
 | No usable source, the model can be run here, and the user agrees to any cost | Run the four probes in `docs/variants.md`, then decide by their table |
-| No usable source, and the probes cannot be run | Leave `fit` as `family` |
+| No usable source, and the probes cannot be run or the user does not agree to the cost | Leave `fit` as `family` |
 
 5. Edit `registry/models.json`. The first matching pattern wins, so a narrow pattern stands before a broad one.
 6. For a new variant, start from the closest one of the same level and change what the evidence supports. It is complete with all of these:

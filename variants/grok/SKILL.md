@@ -7,6 +7,8 @@ description: "{{What it does, in under 57 characters.}} Use when {{situation in 
 
 # {{Skill title}}
 
+{{Only for a skill that the user alone may start, with `disable-model-invocation: true` in the frontmatter: "Start this skill only when the user asks for it by name." Delete this line for any other skill.}}
+
 **Result:** {{what exists or is true afterwards}}.
 **Proof:** `{{command}}`. It passed if {{what you see, such as "the last line says `0 failed`"}}.
 
@@ -27,7 +29,10 @@ Do each step first and describe it afterwards. For {{the simple case}}, steps {{
    - {{Result that is expected}}: go on.
    - {{Other result}}: {{what to do}}.
 2. {{Step}}. If {{condition}}, read `references/{{file}}` first.
-3. Run the proof.
+3. {{The action that Limits names; delete this step if there is none}}. Ask first, with everything before it ready.
+   - Yes: do it.
+   - No: leave it out and name it in the report.
+4. Run the proof.
    - Passed: write the report.
    - Failed: {{where to look for the cause}}, then run it again.
 

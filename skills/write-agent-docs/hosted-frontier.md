@@ -21,16 +21,18 @@ Not for README files and other text for people. A repeatable procedure is a skil
 
 - Change agent docs only. If they show that the code or the CI is wrong, report it.
 - Project facts and rules live in `AGENTS.md`, once. Notes say only how one model should work here. What only some tasks need goes into an existing doc, with a line under `Where to look`. During a rollout other docs are not covered; keep the text in `AGENTS.md` and suggest the move in the report.
-- Existing rules stay unless they are false, duplicate or enforced by a tool. Each removed rule goes into the report with its reason.
+- Existing rules stay unless they are false, duplicate or enforced by a tool. A persona, a request for more thinking, general advice such as "write clean code" and a description that repeats the README or the folder names are not rules of the project, so take them out. Each removed line goes into the report with its reason.
+- A deleted line takes with it the heading, introduction or reference that has no content without it.
+- If git does not hold a doc as it is now, copy it to a new temporary folder before you change it. When `install` runs, it does this for `AGENTS.md` and `CLAUDE.md` and prints the folder. The report names the copies.
 - Leave generated text alone: the marked blocks in `AGENTS.md` and `CLAUDE.md`, and the files under `generated` in `.agents/agent-docs.json`.
 - If a write is refused, ask for approval to run that step outside the sandbox. Do not write the files somewhere else.
 
 ## Evidence
 
-Take facts from manifests, CI files, scripts, existing docs and the code, and treat old docs as claims to check against these. Run each command you list. If one is slow, paid or destructive, or cannot run here, write "not run" next to it with the reason.
+Take facts from manifests, CI files, scripts, existing docs and the code, and treat old docs as claims to check against these. Run each command you list. If one is slow, paid or destructive, or cannot run here, write "not run" next to it with the reason. If the project has no check command yet, `Commands` says "No check command yet. Add it here with the first test." and the model notes lose their part about the check.
 
 The most useful lines are the narrow check for one module, actions that need the user's approval, and facts that surprise someone who has read the code. A short file that has these is finished; do not fill sections for the sake of it.
 
 ## Report
 
-What changed and why, which commands ran with their result, which are marked "not run", and which rules were removed.
+What changed and why, which commands ran with their result, which are marked "not run", and which lines were removed.

@@ -12,7 +12,7 @@ Not for a changed code of an existing carrier; edit its `src/carriers/NAME/codes
 
 ## Limits
 
-- Create the adapter with `pnpm carrier:new NAME`. It also registers it, and a folder made by hand is not imported.
+- Create the adapter with `pnpm carrier:new NAME`, with the name in lowercase as in the sample's file name. It also registers it, and a folder made by hand is not imported.
 - Send no request to the carrier's live service, because each call is billed. Work from the recorded sample in `fixtures/carriers/`; if there is none, ask for it.
 - Map a code only if the carrier's own code list makes its meaning clear. Leave the others unmapped; a wrong status reaches customers by mail.
 

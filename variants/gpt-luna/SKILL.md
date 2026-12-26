@@ -7,6 +7,8 @@ description: "{{What it does, in under 57 characters.}} Use when {{situation in 
 
 # {{Skill title}}
 
+{{Only for a skill that the user alone may start, with `disable-model-invocation: true` in the frontmatter: "Start this skill only when the user asks for it by name." Delete this line for any other skill.}}
+
 **Input:** {{what has to be there before the start, such as "a version tag"}}.
 **Output:** {{the file or text, with its path and format}}.
 **Check:** `{{command}}`. It passes when {{what the output shows}}. The check is part of this skill. Run it without a separate request.
@@ -24,7 +26,8 @@ Words in capitals, such as `{{one placeholder used below, such as "VERSION"}}`, 
 
 1. Run `{{command}}` in {{folder}}. Expected: {{result}}.
 2. {{One action}}. Expected: {{result}}.
-3. Run the check.
+3. {{The action that Limits names; delete this step if there is none}}. Ask first and wait for a yes. Expected: {{result}}. After a no, stop and report what is ready.
+4. Run the check.
 
 ## Missing data and errors
 

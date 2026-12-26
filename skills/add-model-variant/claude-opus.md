@@ -21,7 +21,7 @@ Work in a checkout of the repository, not in a project. To install docs in a pro
 
 ## Limits
 
-- Each source goes into `docs/evidence.md` with its page and date, in your own words. Mark what you concluded yourself as "inference".
+- Each source goes into `docs/evidence.md` under a new id, with its page and date, in your own words. The guide cites these ids. Mark what you concluded yourself as "inference".
 - The first matching pattern in `registry/models.json` wins, so a narrow pattern stands before a broad one.
 - A new variant is complete: `guide.md`, `model-notes.md` and `SKILL.md` in `variants/<variant>/`, a version of every skill in `skills/` or a "No version for" line in its contract, and a row in `README.md` and `docs/variants.md`. Start from the closest variant of the same level and change what the evidence supports.
 - Commit or push only if the user asked for it.

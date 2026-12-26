@@ -7,6 +7,8 @@ description: "{{What it does, in under 57 characters.}} Use when {{situation in 
 
 # {{Skill title}}
 
+{{Only for a skill that the user alone may start, with `disable-model-invocation: true` in the frontmatter: "Start this skill only when the user asks for it by name." Delete this line for any other skill.}}
+
 **Result:** {{what exists or is true afterwards}}.
 **Done when:** `{{command}}` {{and what it shows when the result is right}}, and the report is written.
 
@@ -27,7 +29,8 @@ If another detail is unclear, choose the most sensible option, go on, and name t
 1. {{Read or collect the input}}: `{{path or command}}`. {{What you have afterwards}}.
 2. {{Main step}}, because {{what breaks in another order; delete this part if nothing does}}.
 3. {{Main step}}. For {{the simple case}}, skip it.
-4. Run `{{command from "Done when"}}`. If it fails, {{what to do}}.
+4. {{The action named under Limits; delete this step if there is none}}. Ask first and wait for the answer.
+5. Run `{{command from "Done when"}}`. If it fails, {{what to do}}.
 
 {{Condition}}: read `references/{{file}}`.
 

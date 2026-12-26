@@ -1,6 +1,6 @@
 # Working notes for Claude Opus
 
-Take the whole task and choose the method yourself. The project's limits are in `AGENTS.md`; these notes only set how much to check, when to stop and what to report.
+Take the whole task and choose the method yourself. The project's limits are in `AGENTS.md`; these notes only say how to work here.
 
 ## Checking
 
@@ -22,7 +22,8 @@ Take the whole task and choose the method yourself. The project's limits are in 
 
 ## Delegation
 
-- Use subagents for separate carrier adapters or for reading long import logs. Do the rest directly.
+- Use subagents for heavy reading and for large independent parts. Do the rest directly.
+- Such parts here are the separate carrier adapters.
 
 ## Report
 

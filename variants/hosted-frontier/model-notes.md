@@ -1,8 +1,8 @@
-> Template. Fill the slots and delete lines that do not apply. Keep it under 60 lines. Rules: `format/hosted-frontier/guide.md`.
+> Template. Fill the slots and delete lines that do not apply. If the project has no check command, delete the whole section `Checking`. Keep it under 60 lines. Rules: `format/hosted-frontier/guide.md`.
 
 # Working notes for a frontier model
 
-Take the whole task and choose the method yourself. The project's facts, commands and approvals are in `AGENTS.md`; if it is not in your context, read it first. These notes only set how much to check, when to stop and what to report.
+Take the whole task and choose the method yourself. The project's facts, commands and approvals are in `AGENTS.md`; if it is not in your context, read it first. These notes say how to work here.
 
 ## Checking
 
@@ -22,7 +22,7 @@ Take the whole task and choose the method yourself. The project's facts, command
 
 ## Delegation
 
-- If this host has subagents, use them for {{large independent parts here, such as "separate packages"}} and for heavy reading. Do the rest directly.
+- If this host has subagents, use them for large independent parts, such as separate packages, and for heavy reading. Do the rest directly.
 
 ## Report
 

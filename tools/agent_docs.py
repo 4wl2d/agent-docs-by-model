@@ -197,7 +197,7 @@ def cmd_install(args) -> int:
         written, kept, problems = install.install(root, hosts, user=args.user)
         print(f"{root}: {', '.join(h + ' ' + '+'.join(v) for h, v in hosts.items())}")
         if copies:
-            print(f"  git does not hold AGENTS.md or CLAUDE.md as they were; copies are in {copies}")
+            print(f"  git does not hold AGENTS.md or CLAUDE.md as they were before this run; copies are in {copies}")
         for name in written:
             print(f"  wrote {name}")
         for name in kept:

@@ -9,7 +9,7 @@ description: "Install agent docs and skills for the models in use. Use when aske
 
 **Proof:** `python3 REPO/tools/agent_docs.py check --project PATH` ends with `0 error(s)` for every project, and `git status` there shows no new changes outside the files that the request covers.
 
-`REPO` is a checkout of the repository this skill comes from. If you started from a checkout, use it. Otherwise clone `https://github.com/4wl2d/agent-docs-by-model` into a new temporary folder.
+`REPO` is a checkout of the repository this skill comes from. If you started from a checkout, use it. Otherwise clone `https://github.com/4wl2d/agent-docs-by-model` into a new temporary folder. It needs Python 3.9 or later and git.
 
 ## What the request covers
 
@@ -25,33 +25,33 @@ The rollout is finished when every project in scope has passed the proof, or is 
 
 If a command fails, find the cause and work through it. A write that the host refuses is different: ask for approval to run that step, and if the answer is no, leave the project and report it.
 
-`problem:` in the output names a file that someone else wrote or changed. Carry its content into `AGENTS.md`, the model notes or the skill sources, delete it if git can bring it back or the user agrees, and run `sync.py` again. `kept` names a file that was changed in the project; it stays and goes into the report.
+`problem:` in the output names a file that someone else wrote or changed. Carry its content into `AGENTS.md`, the model notes or the skill sources, delete it if git can bring it back or the user agrees, and run `sync.py` again. If the line is about a link, delete the link on the same terms if the line says so, and ask otherwise. `kept` names a file that was changed in the project; it stays and goes into the report.
 
-Wait for the user only for a project name that matches several paths, a refused write, or a file or folder to delete that git could not bring back. Do the other projects meanwhile.
+Wait for the user only for a project name that matches several paths, a refused write, a link that has to become a real file or folder, or a file or folder to delete that git could not bring back. Do the other projects meanwhile.
 
 ## Scope and variants
 
-The prompt sets the scope. "This project" is the current folder, also if that is a worktree. For named projects, take the paths from `scan --all`, and report a name that matches none. "All projects" is what `plan --all` lists. It also names the folders it leaves out because they are not git repositories; pass that on in the report.
+The prompt sets the scope. "This project" is the current folder, also if that is a worktree. For named projects, take the paths from `scan --all`, and report a name that matches none. "All projects" is what `plan --all` lists. It also names the folders that it leaves out because they are not git repositories. Leave those alone and list them in the report.
 
-"Recent" is 30 days. For another period give `--days N` to `plan` and to `install`, because each reads the threads again.
+"Recent" is 30 days. For another period give `--days N` to `scan`, `plan` and `install`, because each reads the threads again.
 
 `python3 REPO/tools/agent_docs.py plan`, with `--project PATH` or `--all`, shows the models, the variants it picked and what each project already has. Take its choice. Two cases need something from you:
 
-- A project without sessions gets the main models from `scan --all`. Pass each as `--variant HOST=VARIANT` to `install`.
+- For a project without sessions, `plan` prints ready `--variant HOST=VARIANT` options. Pass them to `install`.
 - Models "placed by name only" or "skipped as rare" go into the report.
 
 ## Each project
 
-Take one project through its check before the next. If the request covers many projects, separate ones can go to separate subagents; give each this file, `REPO` and one path. For a few projects that costs more than it saves.
+Take one project through its check before the next. If the request covers many projects, separate ones can go to separate subagents; give each this file, `REPO`, one path and the period. For a few projects that costs more than it saves.
 
 1. Record `git status --short`.
-2. Run `python3 REPO/tools/agent_docs.py install --project PATH`. It adds files and a marked block, and keeps text that is already there.
+2. Run `python3 REPO/tools/agent_docs.py install --project PATH`. It adds files and a marked block, and keeps text that is already there. If git does not hold `AGENTS.md` or `CLAUDE.md` as they are, it copies them first and prints the folder. If it refuses because `AGENTS.md` is a link, ask before you replace the link with a real file.
 3. Fill the docs as `REPO/skills/write-agent-docs/claude-fable.md` describes. The format is `REPO/format/docs.md`. Existing rules move to their section instead of getting lost, and text that would be better off in another doc stays, with a suggestion in the report. A command goes in after it ran or marked "not run". A slow, paid or destructive command is marked, not run just to check it.
-4. Convert the skills that `plan` lists as the project's own, as `REPO/skills/write-agent-skill/claude-fable.md` describes. A skill that another tool installs and updates (plugin, submodule, lock file) stays as it is and goes into the report. Write a new skill only if it meets the conditions in `REPO/format/skills.md`; none is a normal result.
+4. Convert the skills that `plan` lists as the project's own, as `REPO/skills/write-agent-skill/claude-fable.md` describes. A skill that another tool installs and updates (plugin, submodule, lock file), or that `plan` marks as a link to a place outside the project, stays as it is and goes into the report. Write a new skill only if it meets the conditions in `REPO/format/skills.md`; none is a normal result.
 5. In the project, run `python3 .agents/tools/sync.py`, then the proof. Compare `git status` with step 1.
 
 ## Report
 
-For each project: its path, the variants by host, the files written, rules removed or merged with the reason, skills converted, added or left alone, commands marked "not run", and the result of the check.
+For each project: its path, the variants by host, the files written, the folder with copies if `install` made one, rules removed or merged with the reason, skills converted, added or left alone, commands marked "not run", and the result of the check with its warnings.
 
 Then once for all: hosts that could not be read, models placed by name only or skipped, and folders left out with the reason. Say that nothing was committed.

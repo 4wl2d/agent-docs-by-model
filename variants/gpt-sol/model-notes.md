@@ -2,7 +2,7 @@
 
 # Working notes for GPT Sol and Terra
 
-Work in small parts and check each one. The project's facts and rules are in `AGENTS.md`. These notes set the order of work, tests, approvals and the report.
+Work in small parts and check each one. The project's facts and rules are in `AGENTS.md`. These notes say how to work here.
 
 ## Order of work
 
@@ -11,6 +11,8 @@ Work in small parts and check each one. The project's facts and rules are in `AG
 3. The work is done when `Done` in `AGENTS.md` holds for every part. If one part is blocked, finish the others and report what blocked it.
 
 New code follows {{the file or folder that shows the conventions best, such as "`src/orders/`"}}.
+
+Use subagents for {{independent parts here, such as "changes in separate packages"}}. Give each its own files, because they share one working folder. Wait for all of them, then check the combined result yourself.
 
 ## Tests
 
@@ -22,17 +24,14 @@ New code follows {{the file or folder that shows the conventions best, such as "
 
 - The user's approval is required before each action under `Ask first` in `AGENTS.md`, unless the request itself asks for that action. Prepare everything up to that point, then ask once and name the action and its effect.
 - A denied permission, a blocking hook or a policy message ends the step until the user approves it. Do not reach the same effect another way. Report it with what you need to go on.
-- Other local work inside the request needs no approval, such as edits, builds and {{safe workflow, such as "the integration tests, which use throwaway fixtures"}}.
+- Other local work inside the request needs no approval, such as edits and builds.
+- No approval is needed either for {{a workflow that looks risky and is safe, such as "the integration tests, which use throwaway fixtures"}}.
 
 ## When instructions disagree
 
 - The user's request comes first, then the nearest `AGENTS.md`, then the root `AGENTS.md`, then these notes.
 - If a doc and the code disagree about a fact, go by the code and report the line in the doc.
 - If two rules in the same file disagree, follow the one whose effect is easier to undo, and quote both in the report.
-
-## Delegation
-
-- Use subagents for {{independent parts here, such as "changes in separate packages"}}. Give each its own files, because they share one working folder. Wait for all of them, then run the full check yourself.
 
 ## Report
 

@@ -155,6 +155,12 @@ class Links(test_tools.Project):
         link.unlink()
         self.assertEqual(sync.sync(self.root)[1], [])
         self.assertFalse(link.is_symlink())
+        shutil.rmtree(link)
+        away = self.root.parent / "team"
+        away.mkdir()
+        link.symlink_to(away)
+        self.assertIn("out of this project", sync.sync(self.root)[1][0])
+        self.assertEqual(list(away.iterdir()), [])
 
     def test_folder_outside_the_project_is_not_written(self):
         away = self.root.parent / "shared"
@@ -254,6 +260,19 @@ class Wording(test_tools.Project):
         core = "# App\n\n## Rules\n\n" + "- rule\n" * 18 + "\n## Commands\n\n- `make`\n\n## Done\n\n- Done.\n"
         self.assertTrue(any("38 rules at once" in w for w in self.warnings(core)))
 
+    def test_claude_file_without_claude_among_the_hosts(self):
+        (self.root / "CLAUDE.md").write_text("- Use plan mode.\n")
+        self.install({"codex": ["gpt-astra"]})
+        test_tools.fill(self.root)
+        self.assertTrue(any(w.startswith("CLAUDE.md: does not import") for w in check.check_project(self.root).warnings))
+        self.assertEqual(self.read("CLAUDE.md"), "- Use plan mode.\n")
+
+    def test_notes_that_no_model_is_sent_to(self):
+        self.install({"codex": ["gpt-astra"]})
+        test_tools.fill(self.root)
+        (self.root / ".agents/models/grok.md").write_text("# Notes\n")
+        self.assertTrue(any("grok.md: no model is sent here" in w for w in check.check_project(self.root).warnings))
+
     def test_ignored_files(self):
         (self.root / ".gitignore").write_text(".claude/\n")
         self.install({"claude-code": ["claude-opus"]})
@@ -281,6 +300,11 @@ class Wording(test_tools.Project):
         self.assertTrue(any("differ in frontmatter" in e for e in report.errors))
         _, report = versions("description: >-\n  Tag it.")
         self.assertTrue(any("on one line in quotes" in e for e in report.errors))
+        _, report = versions('description: "Tag it."\nmodel: opus')
+        self.assertTrue(any("if one is a limit" in e for e in report.errors))
+        _, report = versions('description: "Tag it."\n---\n\n## Steps\n\n## Files\n\nRead `references/none.md`.\n\n---')
+        self.assertTrue(any("names a missing file: references/none.md" in e for e in report.errors))
+        self.assertTrue(any("'Steps' is empty" in w for w in report.warnings))
 
 
 class CommandLine(test_tools.CommandLineTest):

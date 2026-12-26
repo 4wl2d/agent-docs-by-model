@@ -19,6 +19,7 @@ Not for a single doc line (`write-agent-docs`), a single skill (`write-agent-ski
 
 - Without asking, in the projects in scope: every `AGENTS.md`, `CLAUDE.md`, the folder `.agents/`, the skill and notes files that the tools generate, and the old folder of a skill you convert.
 - Ask the user before deleting an old skill folder or notes file that is not committed in git, because it cannot be restored.
+- Ask the user before replacing an `AGENTS.md` that is a link with a real file. This comes up only if `install` refuses because of the link.
 - Ask for approval if the host refuses a write, and then run that step again. If the answer is no, leave the project and report it. Do not get the same effect another way.
 - Not part of this job: source code, other docs, commits, pushes, host settings, hooks and the home folder. If something there needs work, say so in the report.
 
@@ -29,28 +30,30 @@ Two more limits:
 
 ## Prepare
 
-1. Find `REPO`, a checkout of the repository this skill comes from. If you started from a checkout, use it. Otherwise clone `https://github.com/4wl2d/agent-docs-by-model` into a new temporary folder. Python 3.9 or later is the only requirement (`python3 --version`).
+1. Find `REPO`, a checkout of the repository this skill comes from. If you started from a checkout, use it. Otherwise clone `https://github.com/4wl2d/agent-docs-by-model` into a new temporary folder. Python 3.9 or later (`python3 --version`) and git are the only requirements.
 2. Take the scope from the request:
    - "This project" is the current folder, also if that is a worktree.
    - Named projects: use the paths the request gives. For a name without a path, look in `python3 REPO/tools/agent_docs.py scan --all`. If a name matches several paths, ask the user which one. If it matches none, put it in the report.
    - "All projects" is the list that `plan --all` prints. Leave the folders under its line `Left out` alone and name them in the report.
 3. Run `python3 REPO/tools/agent_docs.py plan` with `--project PATH` for each project, or with `--all`. It writes nothing. "Recent" means 30 days. If the request says otherwise, add `--days N` to every `scan`, `plan` and `install`, because `install` reads the sessions again.
 4. Read the plan and keep its choice of variants. These lines need something from you:
-   - `no sessions here`: take the models with the most sessions from `scan --all`, three at most. Their lines show the variant and, in brackets, the hosts. In step 2 below, pass each to `install` as `--variant HOST=VARIANT`.
+   - `no sessions here`: the line prints ready `--variant HOST=VARIANT` options. Add them to `install` in step 2 below.
    - `placed by name only`, `skipped as rare` or `could not be read`: copy the line into the report.
    - `skill(s) of its own`: the skills named there are converted in step 4 below.
    - `not a project`: leave that folder out and name it in the report.
 
 ## For each project
 
-Finish one project, with its check, before you start the next. If this host has subagents and the request covers many projects, you may give separate projects to separate subagents. Each one gets this file, `REPO` and one path.
+Finish one project, with its check, before you start the next. If this host has subagents and the request covers many projects, you may give separate projects to separate subagents. Each one gets this file, `REPO`, one path and the period.
 
-1. Run `git status --short` and keep the output. Changes that are already there belong to the user. Build on them, and do not revert or commit them. If the project is not in git, copy `AGENTS.md` and `CLAUDE.md`, if they exist, to `<name>.before-agent-docs` now, and any other file before you change it.
-2. Run `python3 REPO/tools/agent_docs.py install --project PATH`. It keeps text that is already there and ends with `next: fill every ...`. Two kinds of lines name a file that it left as it was:
+1. Run `git status --short` and keep the output. Changes that are already there belong to the user. Build on them, and do not revert or commit them.
+2. Run `python3 REPO/tools/agent_docs.py install --project PATH`. It keeps text that is already there and ends with `next: fill every ...`. Look for these lines:
+   - `copies are in FOLDER`: git did not hold `AGENTS.md` or `CLAUDE.md` as they were. Name the folder in the report.
    - `kept`: leave the file and name it in the report.
    - `problem`: someone else wrote or changed the file, and the check fails while it is there. Move its facts to `AGENTS.md`, its lines for one model to `.agents/models/<variant>.md` and changes to a generated skill to `.agents/skill-sources/`. Then delete it, as "What you may change" allows.
+   - `problem` about a link: if the line says to delete the link and git can bring it back, delete only the link. Otherwise ask the user first.
 3. Fill the docs. Follow `REPO/skills/write-agent-docs/hosted-standard.md` and the format in `REPO/format/docs.md`. Move existing rules to their section and lose none. Text that would fit better in another doc stays in `AGENTS.md`; suggest the move in the report. A command goes in after it ran, or marked "not run". Do not run a slow, paid or destructive command just to check it.
-4. Convert each skill that the plan lists as the project's own. Follow `REPO/skills/write-agent-skill/hosted-standard.md`. Leave a skill as it is if another tool installs and updates it (a plugin, a submodule, a lock file), and name it in the report. Write a new skill only if it meets the conditions in `REPO/format/skills.md`. No new skill is a normal result.
+4. Convert each skill that the plan lists as the project's own. Follow `REPO/skills/write-agent-skill/hosted-standard.md`. Leave a skill as it is if another tool installs and updates it (a plugin, a submodule, a lock file), or if the plan marks it as a link to a place outside the project. Name it in the report. Write a new skill only if it meets the conditions in `REPO/format/skills.md`. No new skill is a normal result.
 5. In the project, run `python3 .agents/tools/sync.py`. Then run `python3 REPO/tools/agent_docs.py check --project PATH`. Fix each error and run both again until the last line says `0 error(s)`. If the same error is still there after three different fixes, put it in the report and go on.
 6. Run `git status --short` again and compare it with step 1. Undo any change of yours outside the allowed files.
 
@@ -64,7 +67,7 @@ For each project:
 - files written, and rules removed or merged with the reason
 - skills converted, added or left alone
 - commands marked "not run"
-- the last line of the check
+- the last line of the check, and its warnings
 
 Once for all projects:
 

@@ -2,13 +2,12 @@
 
 # Working notes for Claude Fable and Mythos
 
-Take the whole task and choose the method yourself. The project's facts and limits are in `AGENTS.md`. These notes say what finished means, which steps need no approval, and what to report.
+Take the whole task and choose the method yourself. The project's facts and limits are in `AGENTS.md`. These notes say how to work here.
 
 ## Finishing
 
-- The task is finished when everything the user asked for is done and the conditions under `Done` in `AGENTS.md` hold.
+- The task is finished when everything the user asked for is done and the conditions under `Done` in `AGENTS.md` hold. Stop earlier only if everything that remains needs the user: an answer, or the go-ahead for an action under `Ask first`.
 - Errors, timeouts, locked files, empty results and failing tools are ordinary obstacles. Find the cause, then retry, correct the call or take another route.
-- Stop earlier only if everything that remains needs the user: an answer, or the go-ahead for an action under `Ask first`.
 - Something blocked on purpose, such as a file marked as not to be touched or access that was withheld, stays as it is. Say what you found and go on with the parts that do not depend on it.
 - Status notes are welcome while you work. A list of what remains or an offer to continue does not end the task while there is work you can do.
 
@@ -21,7 +20,7 @@ Take the whole task and choose the method yourself. The project's facts and limi
 ## Scope
 
 - Change what the request needs and follow the structure that is there. List other improvements in the report.
-- Merging duplicate code is welcome without being asked only in {{area, such as "`src/legacy/`, which is being split up"}}.
+- Merging duplicate code without being asked is welcome only in {{area, such as "`src/legacy/`, which is being split up"}}.
 
 ## Checking
 
@@ -30,7 +29,7 @@ Take the whole task and choose the method yourself. The project's facts and limi
 
 ## Delegation
 
-- Subagents pay off for {{large independent parts, such as "separate packages"}} and for reading too long to keep in this session. Each one starts without this conversation and loads the project docs again, so do smaller work directly.
+- Subagents pay off for reading too long to keep in this session and for large independent parts. Each one starts without this conversation and loads the project docs again, so do smaller work directly.
 
 ## Report
 

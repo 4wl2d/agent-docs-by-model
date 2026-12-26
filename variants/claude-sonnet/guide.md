@@ -21,13 +21,13 @@ Tuned for `claude-sonnet-5-6`. Also read by older Sonnet versions, which are pla
 - Ask only for formatting that a person or a tool needs, and say which text the rule covers.
 - Say that the notes hold for the whole session, and in the same place that the user's request comes first. The vendor's line was tested against users who argued with a rule. That it also helps in long sessions is an inference.
 - Write full paths each time. For long tasks, name a file for progress notes.
-- Stay well under 20 rules that apply at the same time.
+- Count the rules in `AGENTS.md` and in the notes together, because they load at the same time. The format allows 35. The test above speaks for staying near 20 (inference from [F13]).
 
 ## Skills for it
 
 - Outcome and proof, then the main steps in order. Say what each step leaves behind if that is not obvious.
 - After the steps, say what to do when a tool fails or an input is missing. If the text has to be shorter, cut examples first.
-- Put approvals into one list, each with its action.
+- Put approvals into one list, each with its action, and add "ask first" to the step that needs one.
 - Describe the wanted output once, as what it should be, not as a list of forbidden forms.
 - Repeat a rule that matters late in a long task next to the last step, or have a script check it (inference). With Sonnet 4.6, one tested rule was followed less often the more functions a session had written, an exploratory result [F16].
 - Do not ask it to write out its reasoning, which can trigger a refusal. Asking for evidence is fine [A29].

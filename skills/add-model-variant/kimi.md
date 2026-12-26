@@ -28,9 +28,9 @@ Do every step, in this order. A step is done when you have seen its result.
 2. Run `python3 tools/agent_docs.py which --model ID` for the new id and for the versions next to it. Result: the present variant and the word in brackets for each. If the new id shows `(tuned)` or `(shared)` and nobody reported a failure, stop and report that nothing has to change.
 3. Look for four sources: the vendor's prompting guide, the model or system card, the chat template if the model is open, and the system prompt that its usual host gives it. Open each one you use. Result: an entry in `docs/evidence.md` for each, in your own words, with the page and the date, in the form of the entries there.
 4. Decide. Result: one of these three, with its reason.
-   - Share an existing variant: no source shows a difference that would change the text.
+   - Share an existing variant: no source or test shows a difference that would change the text.
    - New variant: at least one difference would make the closest existing text wrong or wasteful for this model.
-   - No usable source: run the four probes in `docs/variants.md`, if the model can be run here and the user agrees to the cost. Otherwise take the variant of the nearest version and leave `fit` as `family`.
+   - No usable source: run the four probes in `docs/variants.md`, if the model can be run here and the user agrees to the cost. Their table gives the level. Otherwise leave the model in the variant it has now, with `fit` as `family`, and say so in the report. Steps 5 and 6 then do not apply.
 5. Change `registry/models.json`. Put a narrow pattern before a broad one, because the first match wins. For a shared variant, write the reason in `why`. Result: `which --model ID` prints the intended variant for the new id and the same variant as in step 2 for its neighbours.
 6. Only for a new variant: copy the closest variant of the same level and change what the evidence supports. Result: `guide.md`, `model-notes.md` and `SKILL.md` in `variants/<variant>/`, a version of every skill in `skills/` or a "No version for" line in its contract, and a row in `README.md` and `docs/variants.md`.
 7. Run the proof. Result: `0 error(s)`. After three attempts with the same error, stop and report it.

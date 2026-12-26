@@ -34,9 +34,9 @@ Tuned for `grok-4.7`. Also read by `grok-4.6`. Host: mostly Grok Build in the te
 
 - The terminal version loads every `AGENTS.md` and `CLAUDE.md` from the git root to the working folder, `.grok/rules/*.md`, and the rules of Claude Code and Cursor. Deeper files win, files ignored by git are skipped [GK-01], and nothing is cut for length [GK-02].
 - Project docs and skills load only in a trusted folder [GK-01, GK-09].
-- It reads skills from `.agents/skills/` according to its bundled guide; the online page names only `.grok/skills/` [H21]. `grok inspect` shows what was loaded [GK-09].
+- It reads skills from `.agents/skills/` according to its bundled guide; the online page names only `.grok/skills/` [H21]. `grok inspect` shows what was loaded [H18].
 - Do not rely on `model`, `effort` or `allowed-tools` in a skill; the vendor's pages disagree on the first two, and the third restricts nothing [GK-12].
 
 ## Not known
 
-No published test covers 4.6 or 4.7 as readers of agent docs. How often 4.7 stops early or reasons too long has not been measured. The 20-rule target in `format/docs.md` comes from other models.
+No published test covers 4.6 or 4.7 as readers of agent docs. How often 4.7 stops early or reasons too long has not been measured. The rule targets in `format/docs.md` come from tests with other models.

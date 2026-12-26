@@ -39,8 +39,8 @@ Tuned for `gpt-6.3-astra`. Also read by `gpt-6.2-astra`. Host: mostly Codex. Che
 - Except at the Ultra setting, it starts subagents only if the user, `AGENTS.md` or a skill asks for them [oai-26].
 - The default window is 272,000 tokens, smaller than Sol's, and tool output is cut at 10,000 tokens [oai-20].
 - Two skills with one name are both listed [oai-22].
-- In a project it may edit, Codex's default sandbox still keeps `.git`, `.codex` and an existing `.agents/` read-only [oai-31]. A text that has Astra write to `.agents/` says at that step: ask for approval to run it outside the sandbox, and if that is refused, stop and report. Otherwise it may save the files where no host reads them (inference).
+- In a project it may edit, Codex's default sandbox still keeps `.git`, `.codex` and `.agents/` read-only, and it refuses to create `.agents/` where there is none [oai-31]. A text that has Astra write to `.agents/` says at that step: ask for approval to run it outside the sandbox, and if that is refused, stop and report. Otherwise it may save the files where no host reads them (inference).
 
 ## Not known
 
-The two studies of context files in the evidence did not test a GPT-6 model [oai-30], and no source measures how many rules Astra holds. Codex's prompts come from a server and can change [oai-18].
+None of the studies of context files in the evidence tested a GPT-6 model [oai-30, F12, F16, F17], and no source measures how many rules Astra holds. Codex's prompts come from a server and can change [oai-18].

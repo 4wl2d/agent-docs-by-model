@@ -10,6 +10,8 @@ description: "Install agent docs and skills for the models in use. Use when aske
 
 `REPO` is the checkout from step 1 and `PATH` is the project you are working on. Write the real path in every command, in quotes if it contains a space.
 
+This job is long. Tell the user once, at the start, that it goes better at medium or high effort, which is a setting of the host. Then go on without waiting.
+
 ## Limits
 
 - Change only `AGENTS.md`, `CLAUDE.md`, `.agents/`, the skill and notes files that `sync.py` writes, and the old folder of a skill that you convert. Do this only in the projects in scope. Leave source code, host settings, hooks and the home folder alone.
@@ -29,7 +31,7 @@ If this file lies in `skills/roll-out-agent-docs/` of a folder that also has `to
 | The user says | Projects |
 |---|---|
 | "This project", or names none | Run `python3 REPO/tools/agent_docs.py plan --project .`. The path at the start of a line is the project, also if it is a worktree |
-| Names | Run `python3 REPO/tools/agent_docs.py scan --all` and take the path that ends in the name. Several match: ask which one. None matches: report it and go on |
+| Names or paths | Use a path as it is. For a name, run `python3 REPO/tools/agent_docs.py scan --all` and take the path that ends in it. Several match: ask which one. None matches: report it and go on |
 | "All projects" | Run `python3 REPO/tools/agent_docs.py plan --all`. Each path at the start of a line is a project. Leave the paths under `Left out` alone and name them in the report |
 
 The period is 30 days. If the user names another, add `--days N` to every `scan`, `plan` and `install`.
@@ -38,12 +40,12 @@ If there are several projects, write the list to a file in a new temporary folde
 
 ## Step 3: Do this for each project
 
-1. Run `git -C PATH status --short` and keep the output. If `PATH` is not a git repository, copy `AGENTS.md` and `CLAUDE.md`, if they exist, to the same name with `.before-agent-docs` added. Say so in the report and skip item 7.
+1. Run `git -C PATH status --short` and keep the output. If `PATH` is not a git repository, skip item 7.
 2. Run `python3 REPO/tools/agent_docs.py plan --project PATH`. Take the variants it prints.
 
    | The plan says | What to do |
    |---|---|
-   | `no sessions here` | Run `python3 REPO/tools/agent_docs.py scan --all` and take the first three lines under `Models`. Each reads `MODEL -> VARIANT: ... [HOSTS]`. Add `--variant HOST=VARIANT` to the command in item 3 for each host in the brackets. No models: ask the user for the host and model. `python3 REPO/tools/agent_docs.py which --model MODEL` prints the variant |
+   | `no sessions here` | The line ends with `--variant` options for the models used most on this machine. Add all of them to the command in item 3. If it shows only `--variant HOST=VARIANT`, ask the user for the host and model. `python3 REPO/tools/agent_docs.py which --model MODEL` prints the variant |
    | `placed by name only`, `skipped as rare`, `could not be read` | Copy the line into the report and go on |
    | `not a project` | Report it and take the next project |
 
@@ -52,21 +54,24 @@ If there are several projects, write the list to a file in a new temporary folde
    | The output says | What to do |
    |---|---|
    | `kept` | Someone changed that file. Leave it and report it |
-   | `problem: FILE` | Someone else wrote or changed FILE. Copy what is new in it: facts into `AGENTS.md`, lines for one model into `.agents/models/<variant>.md`, changes to a generated skill into `.agents/skill-sources/`. Then run `git -C PATH status --short --ignored FILE`. If it prints nothing, git has the file: delete it. If it prints anything, ask the user before you delete it |
-   | `is a link to` | Nothing was installed. Ask the user if `AGENTS.md` may become a real file with the same text, and take the next project meanwhile. After a yes, run `cp PATH/AGENTS.md PATH/AGENTS.tmp && mv PATH/AGENTS.tmp PATH/AGENTS.md` and repeat this item |
+   | `problem:` with `is a link` | If the line says `delete the link` and `git -C PATH status --short --ignored LINK` prints nothing, delete only the link. Otherwise ask the user first |
+   | `problem: FILE` with other text | Someone else wrote or changed FILE. Copy what is new in it: facts into `AGENTS.md`, lines for one model into `.agents/models/<variant>.md`, changes to a generated skill into `.agents/skill-sources/`. Then run `git -C PATH status --short --ignored FILE`. If it prints nothing, git has the file: delete it. If it prints anything, ask the user before you delete it |
+   | `copies are in` | Git did not hold `AGENTS.md` or `CLAUDE.md` as they were. Copy the line into the report |
+   | `is a link to`, and `nothing was installed` | Ask the user if `AGENTS.md` may become a real file with the same text, and take the next project meanwhile. After a yes, run `cp PATH/AGENTS.md PATH/AGENTS.tmp && mv PATH/AGENTS.tmp PATH/AGENTS.md` and repeat this item |
 
-4. Fill the docs. Follow `REPO/skills/write-agent-docs/claude-haiku.md` from its step 2, in `PATH`. The format is `REPO/format/docs.md`. Existing rules move to their section and stay. Do not change other docs of the project. Text that would fit better there stays in `AGENTS.md`, and the report suggests the move. A command goes in after it ran, or with "not run" next to it.
+4. Fill the docs. Follow `REPO/skills/write-agent-docs/claude-haiku.md` from its step 2, in `PATH`. The format is `REPO/format/docs.md`. Existing rules move to their section and stay. Do not change other docs of the project. Text that would fit better there stays in `AGENTS.md`, and the report suggests the move. A command goes in after it ran, or with "not run" next to it. Do not run a slow, paid or destructive one just to check it.
 5. Convert the skills that `plan` lists after `skill(s) of its own`.
 
    | The skill | What to do |
    |---|---|
-   | Its folder is a link or part of a submodule, or a plugin or lock file names it | Another tool updates it. Leave it and report it |
+   | `(link to FOLDER)`, and FOLDER is in the list too | It is the same skill under a second name. Convert it once, and delete the link together with the old folder |
+   | `(link to a place outside the project)`, or it is part of a submodule, or a plugin or lock file names it | Another tool updates it. Leave it and report it |
    | Any other | Follow `REPO/skills/write-agent-skill/claude-haiku.md` from its step 2, in `PATH` |
    | None listed | Go on. Write no new skills here. If you saw a procedure that meets the conditions in `REPO/format/skills.md`, suggest it in the report |
 
 6. Run `python3 PATH/.agents/tools/sync.py`, then `python3 REPO/tools/agent_docs.py check --project PATH`.
    - `0 error(s)`: go on. Explain the warnings that are left in the report.
-   - `error: sync: FILE`: treat FILE like `problem: FILE` in item 3, then repeat this item.
+   - `error: sync: FILE`: treat the line like a `problem:` line in item 3, then repeat this item. After a no from the user, report the project as open and take the next one.
    - Another error: fix what the line names and repeat this item. After two tries with the same error, report the project as open and take the next one.
    - The command cannot run: write "not checked" and the error message in the report.
 7. Run `git -C PATH status --short` again and compare it with item 1. If you changed a file that Limits does not name, undo your own edit by hand. `git checkout` would also remove the user's changes.
@@ -77,6 +82,6 @@ You are finished when every project in the list passed its check after your last
 
 ## Report
 
-For each project: its path, the variants for each host, the files written, rules removed or merged with the reason, skills converted, added or left alone, commands marked "not run", and the last line of the check.
+For each project: its path, the variants for each host, the files written, the folder with copies if there is one, rules removed or merged with the reason, skills converted, added or left alone, commands marked "not run", the last line of the check, and its warnings.
 
 Then once: hosts that could not be read, models placed by name only or skipped, and projects or folders left out with the reason. Say that nothing was committed. If a project is open, say that the request is not finished.

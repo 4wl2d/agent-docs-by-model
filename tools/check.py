@@ -182,6 +182,9 @@ def check_core(report: Report, root: Path, local: bool) -> None:
 
 def check_notes(report: Report, root: Path, config: dict, local: bool) -> None:
     core = sync.without_block(sync.read(root / "AGENTS.md")) if (root / "AGENTS.md").is_file() else ""
+    for path in sorted((root / ".agents/models").glob("*.md")):
+        if path.stem not in config["variants"]:
+            report.warn(path.relative_to(root).as_posix(), "no model is sent here; add it with 'agent_docs.py install --variant HOST=VARIANT'")
     for variant in config["variants"]:
         where = f".agents/models/{variant}.md"
         path = root / where
@@ -207,7 +210,12 @@ def check_notes(report: Report, root: Path, config: dict, local: bool) -> None:
 
 def check_claude(report: Report, root: Path, config: dict) -> None:
     path = root / "CLAUDE.md"
-    if "claude-code" not in config["hosts"] or path.resolve() == (root / "AGENTS.md").resolve():
+    if path.resolve() == (root / "AGENTS.md").resolve():
+        return
+    if "claude-code" not in config["hosts"]:
+        if path.is_file() and "@AGENTS.md" not in sync.read(path):
+            report.warn("CLAUDE.md", "does not import AGENTS.md; put `@AGENTS.md` in it, or delete it if nothing else is left, "
+                                     "because Claude Code reads AGENTS.md by itself only where there is no CLAUDE.md")
         return
     if not path.is_file():
         return report.error("CLAUDE.md", "missing; run sync.py")
@@ -238,7 +246,8 @@ def check_skill_text(report: Report, where: str, folder: str, text: str, local: 
         report.warn(where, "a one-word name does not state a task; Codex shows the model only names")
     keys = set(re.findall(r"^([\w-]+):", head, re.M))
     if keys - PORTABLE_KEYS:
-        report.error(where, f"frontmatter keys outside the shared standard: {', '.join(sorted(keys - PORTABLE_KEYS))}")
+        report.error(where, f"frontmatter keys outside the shared standard: {', '.join(sorted(keys - PORTABLE_KEYS))}; "
+                            "if one is a limit, write it as a sentence in every version")
     if not description:
         report.error(where, "no description")
     elif len(description) > DESCRIPTION_CHARS:
@@ -252,6 +261,8 @@ def check_skill_text(report: Report, where: str, folder: str, text: str, local: 
         report.error(where, "a bare $ with a number is replaced by Kimi and Grok; put shell code in a script")
     if re.search(r"^!`", body, re.M):
         report.error(where, "inline command output works in one host only; write a step that runs the command")
+    for heading in empty_sections(body):
+        report.warn(where, f"'{heading}' is empty; delete the heading")
     check_wording(report, where, text, local)
 
 
@@ -267,11 +278,15 @@ def check_skills(report: Report, root: Path, config: dict) -> None:
         for variant in present:
             text = sync.read(source / f"{variant}.md")
             check_skill_text(report, f"{where}/{variant}.md", source.name, text, config["variants"][variant]["local"])
+            for target in sorted(set(re.findall(r"`((?:scripts|references|assets)/[\w./-]+)`", text))):
+                if not (source / target).exists() and not (root / target).exists():
+                    report.error(f"{where}/{variant}.md", f"names a missing file: {target}")
         shared = {v: sync.other_keys(sync.split_frontmatter(sync.read(source / f"{v}.md"))[0]) for v in present}
         if len(set(shared.values())) > 1:
             report.error(where, "the versions differ in frontmatter other than the description; hosts then apply different limits")
         if source.name not in ours and f"`{source.name}`" not in core:
-            report.warn("AGENTS.md", f"does not name the skill `{source.name}`; add a line under 'Where to look' with its condition, "
+            only = " (only when the user asks for it by name)" if any("disable-model-invocation" in s for s in shared.values()) else ""
+            report.warn("AGENTS.md", f"does not name the skill `{source.name}`; add a line under 'Where to look' with its condition{only}, "
                                      "because Codex shows a model only the names of skills")
         for path in sorted(source.rglob("*")):
             inner = path.relative_to(source)

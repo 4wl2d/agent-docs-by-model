@@ -13,7 +13,8 @@ Not for a single rule or command; that is a line in `AGENTS.md` (`write-agent-do
 
 ## Before you write
 
-- If the project has no `.agents/agent-docs.json`, the format is not installed. From a checkout of `https://github.com/4wl2d/agent-docs-by-model`, called `REPO`, run `python3 REPO/tools/agent_docs.py install --project PATH`. If it finds no sessions to choose from, add `--variant HOST=VARIANT` for your model and any others the user names (`which --model ID` prints the variant). If the user wants only the skill and no install, read the same files in `REPO/format/` and `REPO/variants/` and skip the two scripts.
+- If the project has no `.agents/agent-docs.json`, the format is not installed. From a checkout of `https://github.com/4wl2d/agent-docs-by-model`, called `REPO`, run `python3 REPO/tools/agent_docs.py install --project PATH`. If it finds no sessions to choose from, add `--variant HOST=VARIANT` for your model and any others the user names (`which --model ID` prints the variant). An install leaves slots in `AGENTS.md` and `.agents/models/`, which `check.py` counts as errors. Fill them with `write-agent-docs`.
+- If the user wants only the skill and no install, read the same files in `REPO/format/` and `REPO/variants/`, skip the two scripts, and put the finished `SKILL.md` for each model into the folder that its host reads (`REPO/docs/hosts.md`). `python3 REPO/tools/agent_docs.py plan --project PATH` prints the variants to write.
 - Read `.agents/format/skills.md`. Its first section decides whether a new skill is justified: the task comes back, there is a source for the procedure, and the result can be checked. If one of these is missing, say which smaller form fits and make that. An existing skill that the user wants to keep is converted anyway; report the condition it fails.
 - `.agents/agent-docs.json` lists the variants in use. For each, read `.agents/format/<variant>/guide.md` and the `SKILL.md` template next to it before writing its version.
 
@@ -21,18 +22,19 @@ Not for a single rule or command; that is a line in `AGENTS.md` (`write-agent-do
 
 - The contract comes first. Every version then reaches the same outcome with the same limits and facts, and differs only in order, detail, tone and length.
 - Write each version for its model, not for yourself. A model that should not run the skill gets a line ``No version for `variant`: reason`` in the contract.
-- The name is a verb and an object, unique among project and personal skills.
-- Run each command in the skill once, or mark it "not run". Put a fixed series of commands into a script and run the script.
+- The name of a new skill is a verb and an object, unique among project and personal skills. An existing skill keeps its name; report it if it breaks this rule. `AGENTS.md` names the skill under `Where to look`, with the condition for using it, because Codex shows a model only the names of skills.
+- Run each command in the skill once. If one is slow, paid or destructive, or cannot run here, mark it "not run" instead. Put a fixed series of commands into a script and run the script.
 - Do not edit the folders listed under `generated` in `.agents/agent-docs.json`.
+- If a write is refused, ask for approval to run that step outside the sandbox. Do not write the files somewhere else.
 
 ## Converting an existing skill
 
-Behaviour, limits, scripts and references carry over. Order matters here, because the generated skill takes the old one's place under the same name:
+Behaviour, limits, frontmatter fields, scripts and references carry over. A field that is a limit, such as `disable-model-invocation`, stays or becomes a sentence in every version, as `.agents/format/skills.md` says. Order matters here, because the generated skill takes the old one's place under the same name:
 
-1. Write the contract from the old text, then the versions. Move scripts and references into the source folder. Only `scripts/`, `references/` and `assets/` reach the hosts, so other files go into one of them.
+1. Write the contract from the old text, then the versions. Copy scripts and references into the source folder. Only `scripts/`, `references/`, `assets/` and `agents/` reach the hosts, so other files go into one of them.
 2. Compare the old folder with the sources. Everything it did has to be there.
-3. Delete the old folder if git holds it unchanged, a copy exists, or the user agrees. Then run `sync.py`, which does not overwrite a file it did not write.
+3. Delete the old folder if git holds it unchanged, a copy exists, or the user agrees. A host folder that is only a link to it goes with it. Then run `sync.py`, which does not overwrite a file it did not write.
 
 ## Report
 
-The skill's name and purpose, the versions written, what ran, and what was not tried and with which models.
+The skill's name and purpose, the versions written, what ran, frontmatter fields that were dropped, the folder of any copy that you or `install` made, and what was not tried and with which models.

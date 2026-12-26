@@ -21,8 +21,11 @@ The user's request wins over this file. README files and other text for people a
 
 - Change agent docs only. If they show that the code or the CI is wrong, report it.
 - Write a project fact or rule once, in `AGENTS.md`. Notes say only how that model should work here. What only some tasks need goes into an existing doc, with a line under `Where to look`. During a rollout other docs are not covered: keep the text in `AGENTS.md` and suggest the move in the report.
-- Keep an existing rule unless it is false, duplicate or enforced by a tool. Name each removed rule with its reason in the report, because the loss is hard to notice later.
+- Keep an existing rule unless it is false, duplicate or enforced by a tool. These are not rules of the project, so take them out: a persona, a request for more thinking, general advice such as "write clean code", and a description that repeats the README or the folder names. Name each removed line with its reason in the report, because the loss is hard to notice later.
+- With a deleted line, delete the heading, introduction or reference that has no content without it.
+- If git does not hold a doc as it is now, copy it to a new temporary folder before you change it, because nobody could restore the user's text otherwise. When `install` runs, it does this for `AGENTS.md` and `CLAUDE.md` and prints the folder. Name the copies in the report.
 - Run each command you list, or write "not run" and the reason next to it. Do not run a slow, paid or destructive command just to check it, and do not replace it with another that has the same effect.
+- If the project has no check command yet, write under `Commands` "No check command yet. Add it here with the first test." Leave the part about the check out of the notes.
 - Leave the marked blocks in `AGENTS.md` and `CLAUDE.md` alone, and the files under `generated` in `.agents/agent-docs.json`. `sync.py` writes them again. If the check reports an error, fix the source text, not the check.
 - Write for the model that will read the notes. It may need steps that you would leave out.
 - Use the wording of the format in these files: its headings, `condition: file` lines, and limits that say "do not". Your usual writing style applies to the report.
@@ -37,4 +40,4 @@ The lines worth most are the narrow check for one module, actions that need the 
 
 ## Report
 
-What changed and why, which commands ran with their result, which are marked "not run", and which rules were removed.
+What changed and why, which commands ran with their result, which are marked "not run", and which lines were removed.

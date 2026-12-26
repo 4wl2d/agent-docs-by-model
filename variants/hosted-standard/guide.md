@@ -20,7 +20,7 @@ Observed in covered models. Expecting the same from an unknown one is an inferen
 - For each check, give the command, the result that counts as a pass, and what to do if it fails or cannot run.
 - Say when a new test is required. A host may tell its model to skip tests unless the project asks for them [oai-16].
 - Write rules as list items. No format won for every model, but Gemini 3.5 Flash did worse when many rules stood in prose or tables [F14].
-- Do not rely on the model knowing its own id. Of five hosts whose prompts were read, only Claude Code states it [H31]. Do not rely on a feature that only some hosts have either. Write "if this host has subagents".
+- Do not rely on the model knowing its own id. Of five hosts whose prompts were read, only Claude Code states the exact id, and Grok Build may state a name [H31]. Do not rely on a feature that only some hosts have either. Write "if this host has subagents".
 - Back a limit that has to hold with a permission setting or a hook. In a small test, a cleanup next to a written "Do not delete it" went wrong in most runs of two Claude models [LM-14].
 
 ## Skills for it

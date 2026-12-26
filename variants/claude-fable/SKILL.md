@@ -7,6 +7,8 @@ description: "{{What it does, in under 57 characters.}} Use when {{situation in 
 
 # {{Skill title}}
 
+{{Only for a skill that the user alone may start, with `disable-model-invocation: true` in the frontmatter: "Start this skill only when the user asks for it by name." Delete this line for any other skill.}}
+
 **Result:** {{what exists or is true afterwards}}.
 **Proof:** `{{command}}` {{and what it shows when the result is right}}.
 
@@ -26,15 +28,15 @@ The work is finished when the proof holds for {{everything it has to cover, such
 
 - {{Knowledge the code does not show: where the inputs are, which source wins, what usually goes wrong}}.
 - {{Condition}}: read `references/{{file}}`.
+- If {{the prescribed tool}} fails, {{fallback}}. For {{the simple case}}, skip {{the optional part}}.
 
 ## Order that matters
 
-{{Delete this section if any order works.}}
+{{Delete this section if any order works and no step needs approval.}}
 
 1. {{Step}}, because {{what breaks otherwise}}.
-2. {{Step}}.
-
-If {{the prescribed tool}} fails, {{fallback}}. For {{the simple case}}, skip {{the optional part}}.
+2. {{The action named under Limits; delete this step if there is none}}: ask first, and carry it out once it is approved.
+3. {{Step}}.
 
 ## Report
 

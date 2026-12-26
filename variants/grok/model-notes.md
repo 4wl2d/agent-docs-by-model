@@ -1,8 +1,8 @@
-> Template. Fill the slots and delete lines that do not apply. Keep it under 60 lines. Rules: `format/grok/guide.md`.
+> Template. Fill the slots and delete lines that do not apply. If the project has no check command, delete the whole section `Checks`. Keep it under 60 lines. Rules: `format/grok/guide.md`.
 
 # Working notes for Grok
 
-The facts and limits of this project are in `AGENTS.md`. These notes set how to work, which check settles a question and when a turn ends. The model notes in `CLAUDE.md`, or those it points to, are for Claude; skip them.
+The facts and limits of this project are in `AGENTS.md`. These notes set how to work and when a turn ends. The model notes in `CLAUDE.md`, or those it points to, are for Claude; skip them.
 
 ## Working
 
@@ -10,6 +10,7 @@ The facts and limits of this project are in `AGENTS.md`. These notes set how to 
 - The request is the go-ahead for all the work it needs. Ask only before an action under `Ask first`, or for something that only the user can know.
 - Settle a question by running a command or reading a file. If neither settles it, take the option that is easier to undo and name it in the report.
 - For a task with more than five steps, keep the steps and their state in `{{a path that git ignores, such as ".scratch/progress.md"}}`. If earlier parts of the conversation have been summarised, continue from that file.
+- Use subagents only for {{large independent parts, such as "each package in a change across packages"}}. Start them at the beginning, say what each has to return and whether it may edit, and wait for all results before the report.
 
 ## Checks
 
@@ -26,10 +27,6 @@ End the turn when one of these is true:
 3. Two different attempts at the same obstacle failed, and no other part can be done without it. Say what blocks the work and quote the error.
 
 Before you send a message without doing anything else, compare it with this list. If none is true, do the next step instead.
-
-## Subagents
-
-- Use one for {{large independent parts, such as "each package in a change across packages"}}. Start them at the beginning, say what each has to return and whether it may edit, and wait for all results before the report. Do everything else directly.
 
 ## Report
 

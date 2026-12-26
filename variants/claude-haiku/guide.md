@@ -22,7 +22,7 @@ Tuned for `claude-haiku-5-5`. Also read by older Haiku versions, placed by name 
 ## Skills for it
 
 - Split a large job into narrow skills.
-- Put effort into this order: the ordered steps, a check that runs, what to do on failure, and examples last [F25]. The study ranked them by how the runs went, because the success rates did not differ clearly.
+- Put effort into the ordered steps first and into examples last. The study ranked the steps first, recovery advice second and examples last, by how the runs went, because the success rates did not differ clearly. A check gave the most for its length, but only where it could run [F25]. For Haiku put the check second, because it skips checks (inference from [A12]).
 - End with the check and with the words to use when it did not run.
 - Mark placeholders, and say that the paths in the task win.
 - Name the files to read. Do not send it to a whole folder of references.

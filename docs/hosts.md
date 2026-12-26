@@ -54,6 +54,14 @@ The installer does not add hooks, because a hook is code that runs by itself in 
 
 Codex's default sandbox makes `.git`, `.codex` and `.agents/` read-only inside a project it may otherwise edit, and refuses to create `.agents/` where there is none [[oai-31]](evidence.md#gpt-models-and-codex). `notes.py` only reads and works there. `install`, `sync.py` and every edit of a file in `.agents/` need the user's approval to run outside the sandbox. The tools say so when a write is refused.
 
+To avoid an approval for each step, the user can create the folder and name it as a writable root when starting Codex for a rollout [[oai-31]](evidence.md#gpt-models-and-codex):
+
+```
+mkdir -p .agents && codex --add-dir "$PWD/.agents"
+```
+
+The sandbox also has no network access by default. Cloning this repository then needs an approval, or a checkout that is already on the machine.
+
 ## Where threads are
 
 `scan` reads these. It takes the model, the folder and the time, and no conversation text. The table comes from looking at local installations and the hosts' public source on 2026-12-26 [[H32]](evidence.md#hosts); a host can change its store at any time, and `scan` then reports that host as unreadable or empty.

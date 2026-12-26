@@ -7,6 +7,8 @@ description: "{{What it does, in under 57 characters.}} Use when {{situation in 
 
 # {{Skill title}}
 
+{{Only for a skill that the user alone may start, with `disable-model-invocation: true` in the frontmatter: "Start this skill only when the user asks for it by name." Delete this line for any other skill.}}
+
 Result: {{the one thing that exists afterwards, with its path}}.
 
 Not for {{the nearest task that looks similar}}; use {{the alternative}}.
@@ -25,7 +27,7 @@ Run the commands in the project folder.
 
 1. Run `{{command that shows the input}}`. It prints {{what to look for}}.
 2. {{The step that needs judgement: what to write, and in which file}}. Use the form under Output.
-3. Run `{{python3 .agents/skill-sources/SKILL-NAME/scripts/SCRIPT.py ARGUMENT}}`. It does {{the fixed sequence}}.
+3. {{Only if this step needs a yes: "Ask the user before you change the files under `exports/`, and wait for the answer. After a no, stop and report."}} Run `{{python3 .agents/skill-sources/SKILL-NAME/scripts/SCRIPT.py ARGUMENT}}`. It does {{the fixed sequence}}.
 
 | Step 3 prints | Do this |
 |---|---|

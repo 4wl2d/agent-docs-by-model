@@ -19,13 +19,14 @@ This guide has the shape of the light level and no family corrections, apart fro
 - Write the steps that a strong model would add by itself, such as the folder to run a command in (inference from [F24]).
 - Name the check, what a pass looks like, and what to do when it fails or cannot run.
 - Say what to do when information is missing: where to look, when to ask.
+- Keep the notes to about 12 list items, because they count together with the rules in `AGENTS.md` (inference from [F13]).
 - Leave out general advice. It takes the place of a rule that matters (inference).
 
 ## Skills for it
 
 - One narrow job per skill. Split a job that needs judgement, or hand that part back to the user.
 - Number the steps. Each has an exact command or action, the result to expect, and what to do on another result.
-- Show the output format literally.
+- Show the output format literally. Add at most one or two further requirements on its form (inference from [LM-21]).
 - Say when the skill does not apply and what to do if a tool fails. In a benchmark of 87 tasks, skills did harm where they forced a single route without these [F20].
 - Mark placeholders. An agent has copied a sample path from a skill over the path in its task [F21].
 

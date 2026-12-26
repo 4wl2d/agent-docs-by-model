@@ -41,9 +41,9 @@ Each point is documented for a Claude model and for GPT-6 Astra. That a new mode
 
 ## Not known
 
-Everything that sets this one model apart. That holds for K3.1 Pro too: K3's corrections in `kimi` are not known to apply to it. In the first sessions, watch for these and add only the line that is needed:
+Everything that sets this one model apart. That holds for K3.1 Pro too: K3's corrections in `kimi` are not known to apply to it. The notes hold a short general line for most of the cases below. If the model does one of these things in the first sessions, make that line exact, and add only what is needed:
 
-| It does this | Add this to its notes |
+| It does this | What the line has to say |
 |---|---|
 | Repeats checks that passed | How much checking is enough |
 | Reports work that no check covers | The command, its pass result, what to do if it cannot run |

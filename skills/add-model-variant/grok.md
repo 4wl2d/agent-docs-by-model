@@ -31,7 +31,7 @@ Do each step first and describe it afterwards.
 4. Decide by what you found:
    - Nothing that would change the text: share the existing variant.
    - A difference that would make the closest existing text wrong or wasteful for this model: write a new variant.
-   - No usable source: run the four probes in `docs/variants.md`, if the model can be run here. Otherwise use the variant of the nearest version and leave `fit` as `family`.
+   - No usable source: run the four probes in `docs/variants.md`, if the model can be run here and the user agrees to any cost. Their table gives the level. Otherwise leave the model in the variant it has now, with `fit` as `family`, skip steps 5 and 6, and say so in the report.
 5. Change `registry/models.json`. The first matching pattern wins, so a narrow pattern stands before a broad one. For a shared variant, write the reason in `why`.
 6. Only for a new variant: start from the closest variant of the same level and change what the evidence supports. It is complete when it has all of these:
    - `guide.md`, `model-notes.md` and `SKILL.md` in `variants/<variant>/`

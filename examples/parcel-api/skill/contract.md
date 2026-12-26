@@ -29,6 +29,10 @@
 
 The codes left unmapped with the reason, and anything in the sample that the code list does not explain.
 
+## Tried with
+
+No version has been used on a real case yet.
+
 ## Required text
 
 - contains: `pnpm carrier:new`

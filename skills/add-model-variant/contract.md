@@ -24,7 +24,7 @@ No version for `hosted-light`: judging how another model reads takes long, open-
 
 ## Check
 
-`python3 tools/validate.py` passes, and `python3 tools/agent_docs.py which --model ID` prints the intended variant for the new id and still prints the old variant for its neighbours.
+`python3 tools/validate.py` and `python3 -m unittest discover -s tests` pass, and `python3 tools/agent_docs.py which --model ID` prints the intended variant for the new id and still prints the old variant for its neighbours.
 
 ## Report
 

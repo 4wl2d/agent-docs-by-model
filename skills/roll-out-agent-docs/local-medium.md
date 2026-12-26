@@ -30,28 +30,29 @@ In the commands, replace REPO and PROJECT with full paths. Put quotes around a p
 | The user says | Do this |
 |---|---|
 | this project, or names none | run `git rev-parse --show-toplevel` in the folder of the session. PROJECT is the path that it prints, also if it is a worktree. If it prints an error, PROJECT is your folder |
+| a path | PROJECT is this path |
 | one or more names | run `python3 REPO/tools/agent_docs.py scan --all`. Take the path whose last folder has the first name. If several match, ask which one. If none matches, report the name and take the next one |
 | all projects | run `python3 REPO/tools/agent_docs.py plan --all`. Take the first path without `(already installed)`. If every path has it, ask which one to update. Report the paths under `Left out` as folders left out |
 
 3. Plan and install with one command:
 
-    python3 REPO/tools/agent_docs.py plan --project PROJECT; git -C PROJECT status --short && python3 REPO/tools/agent_docs.py install --project PROJECT
+    python3 REPO/tools/agent_docs.py plan --project PROJECT; git -C PROJECT status --short; python3 REPO/tools/agent_docs.py install --project PROJECT
 
-It picks the variants from recent use, prints the uncommitted changes and installs. Existing text stays. More than one row can apply:
+It picks the variants from recent use, prints the uncommitted changes and installs. Existing text stays. If git does not hold `AGENTS.md` or `CLAUDE.md` as they are, it copies them first. More than one row can apply:
 
 | The output says | Do this |
 |---|---|
 | `next:` | the install worked, go to step 4 |
-| `not a git repository` | nothing was installed. Copy `AGENTS.md` and `CLAUDE.md`, if they exist, to the same name with `.before-agent-docs` added. Then run only the `install` part |
-| `is a link to` | nothing was installed. Ask the user if `AGENTS.md` may become a real file with the same text. After a yes, run `cp PROJECT/AGENTS.md PROJECT/AGENTS.tmp && mv PROJECT/AGENTS.tmp PROJECT/AGENTS.md`, then the `install` part |
+| `not a git repository` | the install still works. This project has no git lines |
+| `is a link to` and `nothing was installed` | ask the user if `AGENTS.md` may become a real file with the same text. After a yes, run `cp PROJECT/AGENTS.md PROJECT/AGENTS.tmp && mv PROJECT/AGENTS.tmp PROJECT/AGENTS.md`, then the `install` part |
 | `write refused` | ask the user to approve this command, and later writes to `.agents/`, outside the sandbox. After a no, change nothing more and report it |
-| `no recent sessions` | nothing was installed. Run `python3 REPO/tools/agent_docs.py scan --all`. A line under `Models` has the form `MODEL -> VARIANT: ... [HOST]`. For each of the first two lines, add `--variant HOST=VARIANT` to the `install` part and run that part. If there is no line, ask the user for the host and the model; `python3 REPO/tools/agent_docs.py which --model MODEL` prints the variant |
-| `placed by name only`, `skipped as rare`, `could not be read`, `kept` or `problem:` | copy the line into the report, change nothing about it |
+| `no sessions here` | nothing was installed. Add the `--variant` options that this line shows to the `install` part, and run that part. If it shows only `--variant HOST=VARIANT`, ask the user for the host and the model; `python3 REPO/tools/agent_docs.py which --model MODEL` prints the variant |
+| `copies are in`, `placed by name only`, `skipped as rare`, `could not be read`, `kept` or `problem:` | keep the line for the report, change nothing about it |
 | `skill(s) of its own:` with names | keep the names for step 5 |
 
-4. Read `REPO/skills/write-agent-docs/local-medium.md` and follow it for PROJECT up to its section Finish. It fills the docs in the format of `REPO/format/docs.md`. A command goes into the docs after it ran, or with "not run" next to it. Do not change other docs, because limit 1 does not cover them. Text that would fit better there stays in `AGENTS.md`; suggest the move under `Open`.
+4. Read `REPO/skills/write-agent-docs/local-medium.md` and follow it for PROJECT up to its section Finish. It fills the docs in the format of `REPO/format/docs.md`. A command goes into the docs after it ran, or with "not run" next to it. Do not run a slow, paid or destructive one just to check it. Do not change other docs, because limit 1 does not cover them. Text that would fit better there stays in `AGENTS.md`; suggest the move under `Open`.
 
-5. Do not convert or write a skill in this session. Look at the folder of each name from step 3. If it is a link, a submodule, or named in a lock file or plugin file, another tool owns the skill: report it as left alone. Report every other name as to convert.
+5. Do not convert or write a skill in this session. Look at each name from step 3. If it says `(link to FOLDER)` and FOLDER is a name in the same list, it is the same skill, so skip it. If it leads outside the project, is a submodule, or is named in a lock file or plugin file, another tool owns the skill: report it as left alone. Report every other name as to convert.
 
 ## Finish
 
@@ -66,17 +67,17 @@ Last command:
 | `error: sync:` | leave the file. The user has to decide, so put the line under `Open` |
 | another error | fix the file that it names |
 
-After a fix, run the last command again, at most five times. Then write the report in this form, with every line:
+After a fix, run the last command again, at most five times. Then write the report. Copy into it:
 
-    Project: PATH
-    Variants: HOST: VARIANT, for each host
-    Files written: PATHS
+- from step 3, the line with PROJECT and its variants, and the lines you kept
+- from the last command, the warnings, the line with `error(s)` and the git lines, or the `wrote` lines from step 3 if there are no git lines
+
+Then add these lines:
+
     Rules removed or merged: RULE and reason, or none
     Commands not run: COMMAND and reason, or none
-    Check: the line with error(s) and warning(s)
-    Skills left alone: NAME and owner, or none
-    Skills to convert: NAME, or none. Use write-agent-skill in a new session for each
-    Open: other projects, folders left out, copied lines, unknown facts, text for other docs
+    Skills: NAME and owner if left alone, NAME if to convert, or none
+    Open: other projects, folders left out, unknown facts, text for other docs
     Nothing was committed.
 
-If other projects or skills to convert are left, tell the user that the request is not finished and that each of them needs a new session.
+If an error, other projects or skills to convert are left, tell the user that the request is not finished. Each project needs a new session, and so does each skill, with `write-agent-skill`.

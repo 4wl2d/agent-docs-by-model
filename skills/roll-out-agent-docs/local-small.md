@@ -26,16 +26,16 @@ Replace REPO and PROJECT with full paths. Put quotes around a path that contains
 
 3. Run this one command:
 
-    python3 REPO/tools/agent_docs.py plan --project PROJECT; git -C PROJECT status --short && python3 REPO/tools/agent_docs.py install --project PROJECT
+    python3 REPO/tools/agent_docs.py plan --project PROJECT; git -C PROJECT status --short; python3 REPO/tools/agent_docs.py install --project PROJECT
 
 | The output says | Do this |
 |---|---|
 | `next:` | the install worked, go to step 4 |
-| `not a git repository` | copy `AGENTS.md` and `CLAUDE.md`, if they exist, to the same name with `.before-agent-docs` added. Then run only the `install` part |
-| `is a link to` | nothing was installed. Ask the user if `AGENTS.md` may become a real file with the same text. After a yes, run `cp PROJECT/AGENTS.md PROJECT/AGENTS.tmp && mv PROJECT/AGENTS.tmp PROJECT/AGENTS.md`, then the `install` part |
+| `not a git repository` | the install still works. This project has no git lines |
+| `is a link to` and `nothing was installed` | ask the user if `AGENTS.md` may become a real file with the same text. After a yes, run `cp PROJECT/AGENTS.md PROJECT/AGENTS.tmp && mv PROJECT/AGENTS.tmp PROJECT/AGENTS.md`, then the `install` part |
 | `write refused` | ask the user to approve this command, and later writes to `.agents/`, outside the sandbox. After a no, stop and report it |
-| `no recent sessions` | run `python3 REPO/tools/agent_docs.py scan --all`. The first line under `Models` has the form `MODEL -> VARIANT: ... [HOST]`. Add `--variant HOST=VARIANT` to the `install` part and run that part. If there is no such line, ask the user for the host and the model; `python3 REPO/tools/agent_docs.py which --model MODEL` prints the variant |
-| `placed by name only`, `skipped as rare`, `could not be read`, `kept`, `problem:` or `skill(s) of its own` | copy the line into the report |
+| `no sessions here` | nothing was installed. Add the `--variant` options that this line shows to the `install` part, and run that part. If it shows only `--variant HOST=VARIANT`, ask the user for the host and the model; `python3 REPO/tools/agent_docs.py which --model MODEL` prints the variant |
+| `copies are in`, `placed by name only`, `skipped as rare`, `could not be read`, `kept`, `problem:` or `skill(s) of its own` | keep the line for the report |
 
 4. Open `PROJECT/AGENTS.md`. Fill the slots, which are the texts in double braces:
 
@@ -43,11 +43,11 @@ Replace REPO and PROJECT with full paths. Put quotes around a path that contains
 - one sentence: the first sentence of the README
 - commands: the scripts for test, lint and build in `package.json`, `Makefile` or a similar file
 
-Do not run these commands. Write each one like this example: "Test: `npm test` (not run: copied from package.json)".
+Do not run these commands. Write each one like this example: "Test: `npm test` (not run: copied from package.json)". If you find none, write "No check command yet. Add it here with the first test."
 
-Delete every other line that has a slot, and each heading without lines. Keep `## Commands` and `## Done`. If an older `AGENTS.md` does not have these two headings, add them above the line with `agent-docs:begin`. Under `Done` write "The commands above end without an error."
+Delete every other line that has a slot, and each heading without lines. Keep `## Commands` and `## Done`. If an older `AGENTS.md` does not have these two headings, add them above the line with `agent-docs:begin`. Under `Done` write "The commands above end without an error." If there is no command, write "The report says what was not checked."
 
-5. Open each file in `PROJECT/.agents/models/`. Put the same commands into the slots for commands, and "it ends without an error" into the slots for what the output shows. Delete every other line that has a slot.
+5. Open each file in `PROJECT/.agents/models/`. Put the same commands into the slots for commands, and "it ends without an error" into the slots for what the output shows. If there is no command, delete the sections about checks and tests. Delete every other line that has a slot, and each heading without lines.
 
 Do not write or convert a skill in this session.
 
@@ -59,16 +59,15 @@ Last command:
 
 It is right when it prints `0 error(s)`. If it names a slot, delete that line and run it again. It names five slots for each file and counts the rest. Put any other error under `Open`. Compare the git lines with step 3: new lines may name only the files from limit 1. `REPO/format/docs.md` explains the format; open it only if you do not understand an error.
 
-Then write this report, with every line:
+Then write the report. Copy into it:
 
-    Project: PATH
-    Variants: HOST: VARIANT
-    Files written: PATHS
-    Rules removed or merged: none
+- from step 3, the line with PROJECT and its variants, and the lines you kept
+- from the last command, the warnings, the line with `error(s)` and the git lines, or the `wrote` lines from step 3 if there are no git lines
+
+Then add these lines:
+
     Commands not run: COMMANDS
-    Check: the line with error(s) and warning(s)
-    Skills not converted: NAMES, or none. A new session can convert each with write-agent-skill, unless another tool installs it
-    Open: slots that you deleted, copied lines, other projects, folders left out, text in CLAUDE.md that belongs in AGENTS.md
-    Nothing was committed.
+    Open: slots that you deleted, other projects, folders left out, text in CLAUDE.md that belongs in AGENTS.md
+    No rule was removed, and nothing was committed.
 
-If other projects or skills are left, tell the user that the request is not finished and that each of them needs a new session.
+If an error, other projects or skills are left, tell the user that the request is not finished. Each project needs a new session, and so does each skill, with `write-agent-skill`, unless another tool installs it or its line says `a place outside the project`.

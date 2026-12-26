@@ -38,9 +38,9 @@ Tuned for `gpt-6.2-sol`. Also read by `gpt-6.1-terra`, and by `gpt-5.6-sol` and 
 - The default window of 6.2 Sol and 6.1 Terra is 500,000 tokens, larger than Astra's. Tool output is cut at 10,000 tokens [oai-20].
 - Two skills with one name are both listed [oai-22].
 - Codex tells them that they are based on GPT-6, without the tier [H31], so "if you are Terra" does not work in the notes (inference).
-- Codex's default sandbox keeps `.git`, `.codex` and an existing `.agents/` read-only [oai-31]. A step that writes to `.agents/` says: "Approval is required to run this outside the sandbox. If it is refused, stop and report."
+- Codex's default sandbox keeps `.git`, `.codex` and `.agents/` read-only, and it refuses to create `.agents/` where there is none [oai-31]. A step that writes to `.agents/` says: "Approval is required to run this outside the sandbox. If it is refused, stop and report."
 - Since 2026-12-23 Codex moves most threads of 5.6 Sol to 6.2 Sol and of 5.6 Terra to 6.1 Terra. The API is separate from this [oai-28].
 
 ## Not known
 
-The two studies of context files in the evidence did not test a GPT-6 model [oai-30]. No source found compares Sol and Terra as readers of the same docs. Codex's prompts come from a server and can change [oai-18].
+None of the studies of context files in the evidence tested a GPT-6 model [oai-30, F12, F16, F17]. No source found compares Sol and Terra as readers of the same docs. Codex's prompts come from a server and can change [oai-18].

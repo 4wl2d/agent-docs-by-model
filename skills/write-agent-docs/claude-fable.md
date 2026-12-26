@@ -21,7 +21,9 @@ Not for README files and other text for people. A repeatable procedure is a skil
 
 - Change agent docs only. If they show that the code or the CI is wrong, report it and go on.
 - Project facts and rules live in `AGENTS.md`, once. Notes say only how one model should work here. What only some tasks need goes into an existing doc, with a line under `Where to look`. During a rollout other docs are not covered; keep the text in `AGENTS.md` and suggest the move in the report.
-- Existing rules stay, except those that are false, duplicate or enforced by a tool. Each removed rule goes into the report with its reason.
+- Existing rules stay, except those that are false, duplicate or enforced by a tool. A persona, a request for more thinking, general advice such as "write clean code" and a description that repeats the README or the folder names are not rules of the project, so take them out. Each removed line goes into the report with its reason.
+- A deleted line takes with it the heading, introduction or reference that has no content without it.
+- If git does not hold a doc as it is now, copy it to a new temporary folder before you change it. When `install` runs, it does this for `AGENTS.md` and `CLAUDE.md` and prints the folder. The report names the copies.
 - Before adding a caution, look for one on the same subject and change that one. Cautions that pile up make some models ask for approval they do not need.
 - An entry under `Ask first` names one action and its effect. If a routine step looks similar, say there that it needs no approval.
 - If a write is refused, ask for approval to run that step outside the sandbox. Files put anywhere else are not loaded.
@@ -29,10 +31,10 @@ Not for README files and other text for people. A repeatable procedure is a skil
 
 ## Evidence
 
-Take facts from manifests, CI files, scripts, existing docs and the code, and treat old docs as claims to check against these. Run each command you list; this needs no approval unless the command is slow, paid or destructive. Such a command, or one that cannot run here, is listed with "not run" and the reason. One failing command is not a reason to stop: find out whether the command, the environment or the doc is wrong, and write down what is true.
+Take facts from manifests, CI files, scripts, existing docs and the code, and treat old docs as claims to check against these. Run each command you list; this needs no approval unless the command is slow, paid or destructive. Such a command, or one that cannot run here, is listed with "not run" and the reason. If the project has no check command yet, `Commands` says "No check command yet. Add it here with the first test." and the model notes lose their part about the check. One failing command is not a reason to stop: find out whether the command, the environment or the doc is wrong, and write down what is true.
 
 The most useful lines are the narrow check for one module, actions that need the user's approval, and facts that surprise someone who has read the code. A short file that has these is finished; do not fill sections for the sake of it.
 
 ## Report
 
-What changed and why, which commands ran with their result, which are marked "not run", and which rules were removed.
+What changed and why, which commands ran with their result, which are marked "not run", and which lines were removed.

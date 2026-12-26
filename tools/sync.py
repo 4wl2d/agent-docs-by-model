@@ -233,7 +233,8 @@ def sync(root: Path, check: bool = False) -> tuple:
                      if not (root / f".agents/models/{v}.md").is_file()]
     links = {name: foreign_link(root, name) for name in wanted}
     for link in sorted(set(filter(None, links.values()))):
-        problems.append(f"{link} is a link to another skill folder; delete the link, then sync again" if len(Path(link).parts) > 2 else
+        inside = root.resolve() in (root / link).resolve().parents
+        problems.append(f"{link} is a link to another skill folder; delete the link, then sync again" if inside else
                         f"{link} is a link out of this project, so nothing was generated there; ask before replacing it with a folder")
     blocked |= {name for name, link in links.items() if link}
     if (root / "CLAUDE.md").is_symlink() and "CLAUDE.md" in edits and root.resolve() not in (root / "CLAUDE.md").resolve().parents:

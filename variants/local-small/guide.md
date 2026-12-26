@@ -14,11 +14,11 @@ Tuned for no single model. Read by local models of up to about 14B parameters, w
 ## Docs for it
 
 - Name the skill for each recurring task in `AGENTS.md`, under `Where to look`: "Release notes: the skill `write-release-notes`" [LM-16].
-- Keep the notes under 40 lines: three or four numbered limits, the steps, the last action, the report (inference).
+- Keep the notes under 40 lines and to about 10 list items, because they count together with the rules in `AGENTS.md`: three or four numbered limits, the steps, the check with the last action, the report (inference from [F13]).
 - Write out what a stronger model does unasked: which file to look at first, which command proves the change (inference from [F24]).
 - Start with the first real command, not with a plan [LM-19].
 - Give exact names, paths and flags. Say to write `unknown` if a fact is missing (inference).
-- Keep angle-bracket tags and the words "reasoning effort" with a colon out of the text. The template of an unlisted model is unknown, and known ones react to them [LM-03, LM-04].
+- Keep angle-bracket tags out of the text, and the words "reasoning effort" or "reasoning strength" with a colon, also inside a sentence. The template of an unlisted model is unknown, and known ones react to them [LM-03, LM-04].
 
 ## Skills for it
 

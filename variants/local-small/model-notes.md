@@ -1,4 +1,4 @@
-> Template. Fill the slots and delete lines that do not apply. Keep it under 40 lines. Rules: `format/local-small/guide.md`.
+> Template. Fill the slots and delete lines that do not apply. If the project has no check command, delete the whole section `Check`. Keep it under 40 lines and to about 10 list items. Rules: `format/local-small/guide.md`.
 
 # Working notes for small local models
 
@@ -17,17 +17,20 @@ If two limits conflict, follow the one with the lower number.
 1. Look under `Where to look` in `AGENTS.md`. If it names a skill for this task, read that one skill and follow it instead of the steps below.
 2. Find the place: `git grep -n "TEXT"`.
 3. Read the file, then make one change.
-4. Run `{{narrow check command}}`. It is right when it ends without an error.
-5. If it fails because of your change, fix the first error and go back to step 4. After three failures stop and report the error. If it fails for another reason, put the error in the report and go on.
-6. If a part of the task is not done, go back to step 2.
-7. Last action: run `{{full check command}}`. Then write the report.
+4. If a part of the task is not done, go back to step 2.
+
+## Check
+
+- Each time after step 3, run `{{narrow check command}}`. It is right when it ends without an error.
+- If a check fails because of your change, fix the first error and run it again. After three failures stop and report the error. If it fails for another reason, put the error in the report and go on.
+- Last action before the report, when every part of the task is done: run `{{full check command}}`. It is right when it ends without an error.
 
 ## Report
 
-Write these three lines. The values are an example:
+When every part of the task is done, or when you have to stop, write these three lines. The values are an example:
 
     Changed: src/date.ts, parseDate accepts ISO weeks
     Checked: npm test, "42 passed, 0 failed"
     Open: nothing
 
-Put everything that is `unknown`, failed or not checked under `Open`.
+If no check ran, write `Checked: not checked`. Put everything that is `unknown`, failed or not checked under `Open`.

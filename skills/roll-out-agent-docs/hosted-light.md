@@ -28,7 +28,7 @@ description: "Install agent docs and skills for the models in use. Use when aske
 ## Step 2: List the projects
 
 - "This project", or no project named: run `python3 REPO/tools/agent_docs.py plan --project .`. The path at the start of a line is the project, also if it is a worktree.
-- Named projects: run `python3 REPO/tools/agent_docs.py scan --all` and take the path that ends in the name. If several paths match, ask the user which one. If none matches, report it and go on with the others.
+- Named projects: use a path as it is. For a name, run `python3 REPO/tools/agent_docs.py scan --all` and take the path that ends in it. If several paths match, ask the user which one. If none matches, report it and go on with the others.
 - "All projects": run `python3 REPO/tools/agent_docs.py plan --all`. Each path at the start of a line is a project. Leave the paths under `Left out` alone and name them in the report.
 - The period is 30 days. If the user names another, add `--days N` to every `scan`, `plan` and `install`.
 
@@ -36,24 +36,27 @@ If there are several projects, write the list to a file in a new temporary folde
 
 ## Step 3: Do this for each project
 
-1. Run `git -C PATH status --short` and keep the output. If `PATH` is not a git repository, copy `AGENTS.md` and `CLAUDE.md`, if they exist, to the same name with `.before-agent-docs` added. Say so in the report and skip item 8.
+1. Run `git -C PATH status --short` and keep the output. If `PATH` is not a git repository, skip item 8.
 2. Run `python3 REPO/tools/agent_docs.py plan --project PATH`. Take the variants it prints. Look for these lines:
-   - `no sessions here`: run `python3 REPO/tools/agent_docs.py scan --all` and take the first three lines under `Models`. Each reads `MODEL -> VARIANT: ... [HOSTS]`. Add `--variant HOST=VARIANT` to the command in item 3 for each host in the brackets. If there are no models, ask the user for the host and the model. `python3 REPO/tools/agent_docs.py which --model MODEL` prints the variant.
+   - `no sessions here`: the line ends with `--variant` options for the models used most on this machine. Add all of them to the command in item 3. If it shows only `--variant HOST=VARIANT`, ask the user for the host and model. `python3 REPO/tools/agent_docs.py which --model MODEL` prints the variant.
    - `placed by name only`, `skipped as rare` or `could not be read`: copy the line into the report and go on.
    - `not a project`: report it and take the next project.
 3. Run `python3 REPO/tools/agent_docs.py install --project PATH`. It keeps text that is already there.
    - `kept`: someone changed that file. Leave it and report it.
-   - `problem: FILE`: someone else wrote or changed FILE. Copy what is new in it: facts into `AGENTS.md`, lines for one model into `.agents/models/<variant>.md`, changes to a generated skill into `.agents/skill-sources/`. Then run `git -C PATH status --short --ignored FILE`. If it prints nothing, git has the file: delete it. If it prints anything, ask the user before you delete it.
-   - `is a link to`: nothing was installed. Ask the user if `AGENTS.md` may become a real file with the same text, and take the next project meanwhile. After a yes, run `cp PATH/AGENTS.md PATH/AGENTS.tmp && mv PATH/AGENTS.tmp PATH/AGENTS.md` and repeat this item.
-4. Fill the docs: follow `REPO/skills/write-agent-docs/hosted-light.md` from its step 2, in `PATH`. The format is `REPO/format/docs.md`. Existing rules move to their section and stay. Do not change other docs of the project. Text that would fit better there stays in `AGENTS.md`, and the report suggests the move. A command goes in after it ran, or with "not run" next to it.
+   - `problem:` with `is a link`: if the line says `delete the link` and `git -C PATH status --short --ignored LINK` prints nothing, delete only the link. Otherwise ask the user first.
+   - `problem: FILE` with other text: someone else wrote or changed FILE. Copy what is new in it: facts into `AGENTS.md`, lines for one model into `.agents/models/<variant>.md`, changes to a generated skill into `.agents/skill-sources/`. Then run `git -C PATH status --short --ignored FILE`. If it prints nothing, git has the file: delete it. If it prints anything, ask the user before you delete it.
+   - `copies are in`: git did not hold `AGENTS.md` or `CLAUDE.md` as they were. Copy the line into the report.
+   - `is a link to`, and `nothing was installed`: ask the user if `AGENTS.md` may become a real file with the same text, and take the next project meanwhile. After a yes, run `cp PATH/AGENTS.md PATH/AGENTS.tmp && mv PATH/AGENTS.tmp PATH/AGENTS.md` and repeat this item.
+4. Fill the docs: follow `REPO/skills/write-agent-docs/hosted-light.md` from its step 2, in `PATH`. The format is `REPO/format/docs.md`. Existing rules move to their section and stay. Do not change other docs of the project. Text that would fit better there stays in `AGENTS.md`, and the report suggests the move. A command goes in after it ran, or with "not run" next to it. Do not run a slow, paid or destructive one just to check it.
 5. Convert the skills that `plan` lists after `skill(s) of its own`:
-   - The folder is a link or part of a submodule, or a plugin or lock file names the skill: another tool updates it. Leave it and report it.
+   - `(link to FOLDER)`, and FOLDER is in the list too: it is the same skill under a second name. Convert it once, and delete the link together with the old folder.
+   - `(link to a place outside the project)`, or the skill is part of a submodule, or a plugin or lock file names it: another tool updates it. Leave it and report it.
    - Any other: follow `REPO/skills/write-agent-skill/hosted-light.md` from its step 2, in `PATH`.
    - None listed: go on. Write no new skills here. If you saw a procedure that meets the conditions in `REPO/format/skills.md`, suggest it in the report.
 6. Run `python3 PATH/.agents/tools/sync.py`.
 7. Run `python3 REPO/tools/agent_docs.py check --project PATH`.
    - `0 error(s)`: go on. Explain the warnings that are left in the report.
-   - `error: sync: FILE`: treat FILE like `problem: FILE` in item 3, then repeat items 6 and 7.
+   - `error: sync: FILE`: treat the line like a `problem:` line in item 3, then repeat items 6 and 7. After a no from the user, report the project as open and take the next one.
    - Another error: fix what the line names, and repeat items 6 and 7. If the same error is there after two tries, report the project as open and take the next one.
 8. Run `git -C PATH status --short` again and compare it with item 1. If you changed a file that Limits does not name, undo your own edit by hand. `git checkout` would also remove the user's changes.
 
@@ -64,10 +67,10 @@ Finished when every project in the list has passed its check or is in the report
 For each project:
 
 - Path, and the variants for each host
-- Files written
+- Files written, and the folder with copies if there is one
 - Rules removed or merged, each with the reason
 - Skills converted, added or left alone
 - Commands marked "not run"
-- The last line of the check
+- The last line of the check, and its warnings
 
 Then once: hosts that could not be read, models placed by name only or skipped, and projects or folders left out with the reason. End with "Nothing was committed." If a project is open, add "The request is not finished."

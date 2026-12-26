@@ -16,7 +16,7 @@ Tuned for `k3`. Also read by `kimi-for-coding`, an alias that has meant K2.8 Pre
 - Put scope first: what belongs to a task, what not to add, and what to do when a request can be read in two ways. Avoid "be proactive" and "use your judgement".
 - Give each required step a result that can be seen. Put a rule that has to hold every time into a script or CI (inference from [KM-03]).
 - Write project files as facts, commands and limits. Kimi Code presents them as reference data that ranks below the system prompt and the user [KM-08].
-- Leave out "verify your work". The host's own prompt asks for build, tests and an honest report [KM-16]. Give what it cannot know: the exact command, what it covers, and which failures were there before.
+- Leave out "verify your work". The host's own prompt asks for build, tests and an honest report [KM-16]. Give what it cannot know: the exact command and its result. Failures that were there before go under `Traps` in `AGENTS.md`, because every model needs them.
 - Write a rule for failures as the next action, with a limit on attempts.
 - If subagents are wanted, say so and for which work. Without that the host tells it to work directly [KM-15].
 

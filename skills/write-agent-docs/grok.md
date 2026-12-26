@@ -15,7 +15,9 @@ Not for README files and other text for people. A repeatable procedure is a skil
 ## Limits
 
 - Change agent docs only. If they show that the code or the CI is wrong, report it.
-- An existing rule stays unless it is false, duplicate or enforced by a tool. Each removed rule goes into the report with its reason.
+- An existing rule stays unless it is false, duplicate or enforced by a tool. These are not rules of the project, so delete them: a persona, a request for more thinking, general advice such as "write clean code", and a description that repeats the README or the folder names. Each removed line goes into the report with its reason.
+- When you delete a line, delete the heading, introduction or reference that has no content without it.
+- If git does not hold a doc as it is now, copy it to a new temporary folder before you change it, and name the copy in the report. When `install` runs, it does this for `AGENTS.md` and `CLAUDE.md` and prints the folder.
 - `sync.py` writes the marked blocks in `AGENTS.md` and `CLAUDE.md` and the files under `generated` in `.agents/agent-docs.json`. Do not edit them yourself.
 - Do not run a slow, paid or destructive command only to check it.
 - If a write is refused, ask for approval to run that step outside the sandbox. Do not write the files somewhere else.
@@ -31,8 +33,9 @@ Do each step first and describe it afterwards.
 2. Read `.agents/format/docs.md`. It holds the sections, the test each line has to pass, and the limits.
 3. Take facts from manifests, CI files, scripts, existing docs and the code. An old doc is a claim to check against these. Run each command that you will list:
    - It works: list it. Failing tests go into the report.
-   - It is slow, paid or destructive, or cannot run here: list it with "not run" and the reason.
-   - It does not run: look for the right form in the CI files or the manifest. If no form works, leave it out and report it.
+   - It is slow, paid or destructive, or needs something that is missing here: list it with "not run" and the reason.
+   - It does not exist: look for the right form in the CI files or the manifest. If there is none, leave it out and report it.
+   - The project has no check command yet: write under `Commands` "No check command yet. Add it here with the first test." In the model notes, delete the part about the check.
 4. Write each text in its place:
    - A fact or rule of the project: `AGENTS.md`, once.
    - Something that only some tasks need: an existing doc, with a line under `Where to look`. During a rollout: `AGENTS.md`, and the report suggests the move.
@@ -46,4 +49,4 @@ The file is finished when it has the narrow check for one module, the actions th
 
 ## Report
 
-What changed and why, each command with its result, which commands are marked "not run", which rules were removed, and the last line of `check.py`.
+What changed and why, each command with its result, which commands are marked "not run", which lines were removed, and the last line of `check.py`.

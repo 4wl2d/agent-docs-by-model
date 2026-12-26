@@ -16,6 +16,8 @@ For a repeatable procedure use `write-agent-skill`.
 - Do not change code, CI files or README files. If they are wrong, report it.
 - Do not edit the marked blocks in `AGENTS.md` and `CLAUDE.md`, or the files under `generated` in `.agents/agent-docs.json`. A script writes them.
 - Keep every existing rule unless it is false, duplicate or enforced by a tool. If the code does not tell you whether a rule is still true, keep it and list it as a question in the report.
+- These are not rules of the project, so delete them: a persona, a request for more thinking, general advice such as "write clean code", and a description that repeats the README or the folder names.
+- With a deleted line, delete the heading, introduction or reference that has no content without it.
 - Do not run a slow, paid or destructive command just to check it.
 - If a write is refused, ask for approval to run that step outside the sandbox. Do not write the files somewhere else.
 - If the request names no file, it means the `AGENTS.md` and the model notes of the current project. If something else is unclear and would change the result, stop and ask.
@@ -26,9 +28,9 @@ Do every step, in this order. A step is done when you have seen its result.
 
 1. Look for `.agents/agent-docs.json`. Result: it exists and lists the variants in use.
    If it is missing, get a checkout of `https://github.com/4wl2d/agent-docs-by-model`, called `REPO`, and run `python3 REPO/tools/agent_docs.py install --project PATH`. If it finds no sessions to choose from, add `--variant HOST=VARIANT` for your model and each other model the user names. `python3 REPO/tools/agent_docs.py which` prints your host and variant. With `--model ID` it prints the variant of another model. If the user wants the text without an install, read `REPO/format/` and `REPO/variants/` in place of `.agents/format/`, and skip step 7.
-2. Read `.agents/format/docs.md` and the current agent docs. Result: a list of what is wrong, missing or unfilled.
+2. Read `.agents/format/docs.md` and the current agent docs. If git does not hold a doc as it is now, copy it to a new temporary folder before you change it. When `install` runs, it does this for `AGENTS.md` and `CLAUDE.md` and prints the folder. Result: a list of what is wrong, missing or unfilled, and the folder of each copy.
 3. Collect the facts for this list from manifests, CI files, scripts, existing docs and the code. Result: each fact has a file it comes from.
-4. Run each command that the docs will list. Result: each one works, or is marked "not run" with the reason. Keep a command whose tests fail and report the failure. Leave out one that does not exist and report it.
+4. Run each command that the docs will list. Result: each one works, or is marked "not run" with the reason. Keep a command whose tests fail and report the failure. Leave out one that does not exist and report it. If the project has no check command yet, write under `Commands` "No check command yet. Add it here with the first test." In step 6, delete the part about the check from the notes.
 5. Write project facts and rules into `AGENTS.md`, each in one place. Move text that only some tasks need into an existing doc, with a line under `Where to look`; during a rollout leave it and suggest the move in the report. Result: every item from step 2 is settled, and no section is empty.
 6. For each model whose notes change, read `.agents/format/<variant>/guide.md` and start from the `model-notes.md` next to it. Follow that guide, not what would suit you. Result: `.agents/models/<variant>.md` says only how that model should work here and repeats no project fact except the check commands.
 7. Run `python3 .agents/tools/sync.py`, then `python3 .agents/tools/check.py`. Result: `0 error(s)`. Fix each warning or note why it stays.
@@ -38,6 +40,6 @@ If `check.py` still shows the same error after three attempts to fix it, stop an
 
 ## Report
 
-- What changed and why, and which rules were removed with the reason.
+- What changed and why, which lines were removed with the reason, and the folder of each copy.
 - Each command that ran with its result, and each one marked "not run".
 - The last line of `check.py`, and open questions.

@@ -16,7 +16,9 @@ Not for README files and other text for people. A repeatable procedure is a skil
 - Change agent docs only. If they show that the code or the CI is wrong, put that in the report.
 - Do not run a slow, paid or destructive command just to check it. Write "not run" next to it, with the reason.
 - Do not edit generated text: the marked blocks in `AGENTS.md` and `CLAUDE.md`, and the files listed under `generated` in `.agents/agent-docs.json`.
-- Keep every existing rule, unless it is false, a duplicate, or enforced by a tool. Name each removed rule and the reason in the report.
+- Keep every existing rule, unless it is false, a duplicate, or enforced by a tool. These are not rules of the project, so delete them: a persona, a request for more thinking, general advice such as "write clean code", and a description that repeats the README or the folder names. Name each removed line and the reason in the report.
+- When you delete a line, delete the heading, introduction or reference that has no content without it.
+- If git does not hold a doc as it is now, copy it to a new temporary folder before you change it, and name the copy in the report. When `install` runs, it does this for `AGENTS.md` and `CLAUDE.md` and prints the folder.
 - If a write is refused, ask for approval to run that step outside the sandbox. Do not write the files somewhere else.
 
 ## Steps
@@ -33,20 +35,20 @@ Not for README files and other text for people. A repeatable procedure is a skil
    - What differs in one folder: the `AGENTS.md` in that folder, listed under `Where to look`.
    - How one model should work here: the notes of that model (step 5).
 
-   Leave out a section that would be empty, except `Commands` and `Done`. A short file with true commands is finished.
+   Leave out a section that would be empty, except `Commands` and `Done`. If the project has no check command yet, write under `Commands`: "No check command yet. Add it here with the first test." A short file with true commands is finished.
 5. **Write the notes for each model.** `.agents/agent-docs.json` lists the variants under `variants`. For each one whose notes have to change:
    - Read `.agents/format/<variant>/guide.md`.
    - Start from `.agents/format/<variant>/model-notes.md` and write `.agents/models/<variant>.md`.
    - Follow the guide, also where you would prefer something else for yourself.
-   - Fill every slot in double braces, or delete its line. Repeat no project fact except the check commands, and do not loosen anything under `Ask first`.
+   - Fill every slot in double braces, or delete its line. If there is no check command, delete the part about the check. Repeat no project fact except the check commands, and do not loosen anything under `Ask first`.
 6. **Check.** Run `python3 .agents/tools/sync.py`, then `python3 .agents/tools/check.py`. Fix each error and run both again. If the same error is still there after three different fixes, stop and report it. Fix each warning, or explain it in the report.
 
-To change one rule or command in an installed project: do step 2, check the new text against the code or by running the command, edit its line, and do step 6.
+To change one rule or command in an installed project: do step 2 (for a line in the notes, also read that model's guide), check the new text against the code or by running the command, edit its line, and do step 6.
 
 ## Report
 
 - What changed, and why.
 - Each command that ran, with its result.
 - Commands marked "not run", with the reason.
-- Rules that were removed, with the reason.
+- Lines that were removed, with the reason, and the folder of each copy.
 - The last line of the check, and an explanation for each warning that is left.

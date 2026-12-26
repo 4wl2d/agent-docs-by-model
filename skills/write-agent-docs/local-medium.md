@@ -12,7 +12,7 @@ Not for README files or other text for people. Not for a procedure that comes ba
 ## Limits
 
 1. Change only `AGENTS.md` files, `CLAUDE.md`, the notes in `.agents/models/`, and existing docs to which you move text. If the docs show an error in the code or the CI, report it and leave the code alone.
-2. Keep every existing rule. Remove one only if it stands there twice, the code proves it false, or a linter or test already enforces it. Report each removed rule with the reason. If you are not sure, keep it and report it as doubtful.
+2. Keep every existing rule. Remove one only if it stands there twice, the code proves it false, or a linter or test already enforces it. If you are not sure, keep it and report it as doubtful. A persona such as "you are a senior engineer", a request for more thinking, general advice such as "write clean code" and text that repeats the README or the folder names are not rules. Delete them. With a deleted line, delete the heading or sentence that has no content without it. Report each removed line with the reason.
 3. Write only what a file, the output of a command or the user says. If you find nothing, leave the line out and report `unknown`.
 4. Do not edit the text between the two `agent-docs` markers in `AGENTS.md` and `CLAUDE.md`, or a file listed under `generated` in `.agents/agent-docs.json`.
 5. If a write is refused, ask the user to approve that step outside the sandbox. Do not write the files to another folder.
@@ -23,11 +23,11 @@ If two limits conflict, follow the one with the lower number.
 
 Run the commands in the root folder of the project, which `git rev-parse --show-toplevel` prints. Read files together where you can, such as `cat FILE FILE`, to keep the number of calls low.
 
-1. Look for `.agents/agent-docs.json`. If it is missing, get a checkout of `https://github.com/4wl2d/agent-docs-by-model`, called REPO, and run `python3 REPO/tools/agent_docs.py install --project .`. If it asks for `--variant HOST=VARIANT`, ask the user for the host and the model; `python3 REPO/tools/agent_docs.py which --model MODEL` prints the variant. If the user wants only the text and no install, read `REPO/format/docs.md` and `REPO/variants/` instead of `.agents/format/`, and leave out the last command.
+1. Look for `.agents/agent-docs.json`. If it is missing, get a checkout of `https://github.com/4wl2d/agent-docs-by-model`, called REPO, and run `python3 REPO/tools/agent_docs.py install --project .`. If it asks for `--variant HOST=VARIANT`, ask the user for the host and the model; `python3 REPO/tools/agent_docs.py which --model MODEL` prints the variant. If the user wants only the text and no install, read `REPO/format/docs.md` and `REPO/variants/` instead of `.agents/format/`, write notes only for the models that the user names, and leave out the last command.
 
-2. Read `.agents/format/docs.md`, which has the headings and their order. Then read `CLAUDE.md` and every file that `find . -name AGENTS.md -not -path "*/node_modules/*"` lists. If the project is not in git, first copy each file that you will change to the same name with `.before-agent-docs` added, unless that copy exists.
+2. Read `.agents/format/docs.md`, which has the headings and their order. Then read `CLAUDE.md` and every file that `find . -name AGENTS.md -not -path "*/node_modules/*"` lists. Before you change a file, run `git status --short --ignored FILE`. If it prints anything, including an error, run `D=$(mktemp -d) && cp FILE "$D" && echo "$D"` first and put the printed folder into the report. If you ran the install in this session, skip this for every file it wrote. It copied `AGENTS.md` and `CLAUDE.md` if that was needed and printed the folder.
 
-If the user asked for one change, do only the step below that covers it, then go to Finish.
+If the user asked for one change, use steps 3 to 5 only for that change, then go to Finish.
 
 3. Fill `AGENTS.md` from these places and move each existing rule under its heading. If a doc and a manifest or CI file disagree, the manifest or CI file is right.
 
@@ -35,11 +35,11 @@ If the user asked for one change, do only the step below that covers it, then go
 |---|---|---|
 | Title and one sentence | README, manifest | the folder name alone |
 | Ask first | existing docs; scripts that deploy, publish, migrate data or delete | delete the section |
-| Commands | manifest scripts such as `package.json` or `Makefile`, CI files | write "No check command is known; ask the user" |
+| Commands | manifest scripts such as `package.json` or `Makefile`, CI files | write "No check command yet. Add it here with the first test." Do the same if there are commands, but no check |
 | Rules | existing `AGENTS.md`, `CLAUDE.md`, contributing guide | delete the section |
 | Traps | existing docs, surprises from step 4 | delete the section |
-| Where to look | files in the docs folder, every nested `AGENTS.md` | delete the section |
-| Done | the full check from Commands | keep the line about the report |
+| Where to look | files in the docs folder, every nested `AGENTS.md`, the project's own skills | delete the section |
+| Done | the full check from Commands | at least the line "The report says what changed, which commands ran with their result, and what was not checked." |
 
 Text in `CLAUDE.md` that holds for every model moves to `AGENTS.md`. Lines only for Claude stay there. Text that only some tasks need goes into an existing doc, with a line under `Where to look`. If `roll-out-agent-docs` sent you here, leave it in `AGENTS.md` and suggest the move in the report. Check a nested `AGENTS.md` in the same way. Do not add a new nested file; if a folder needs one, say so in the report.
 
@@ -62,7 +62,7 @@ An example of the result, not text to copy:
 
 5. Fill the notes. `.agents/models/` has one file for each variant listed in `.agents/agent-docs.json`. If one is missing, copy `.agents/format/VARIANT/model-notes.md` there without its first line.
 
-For each file with unfilled slots, read `.agents/format/VARIANT/guide.md` and write as it says, because another model may read these notes. Put the commands from step 3 into the command slots. Delete a line whose slot you cannot fill from the project. Notes say how that model works here; facts stay in `AGENTS.md`.
+For each file that has unfilled slots or has to change, read `.agents/format/VARIANT/guide.md` and write as it says, because another model may read these notes. Put the commands from step 3 into the command slots. Delete a line whose slot you cannot fill from the project. If the project has no check command, delete all lines about the check. Notes say how that model works here; facts stay in `AGENTS.md`.
 
 ## Finish
 
@@ -70,8 +70,8 @@ Last command: `python3 .agents/tools/sync.py; python3 .agents/tools/check.py`. I
 
 Report in this form:
 
-    Changed: FILE, what and why
+    Changed: FILE, what and why, folder of its copy
     Commands run: COMMAND, last line of its output
     Not run: COMMAND and reason, or none
-    Rules removed: RULE and reason, or none
+    Lines removed: LINE and reason, or none
     Open: doubtful rules, unknown facts, errors in code or CI

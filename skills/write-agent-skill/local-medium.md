@@ -23,7 +23,7 @@ If two limits conflict, follow the one with the lower number.
 
 Run the commands in the root folder of the project, which `git rev-parse --show-toplevel` prints. NAME is the name of the skill, VARIANT the name of a version. Read files together where you can, such as `cat FILE FILE`.
 
-1. Read `.agents/agent-docs.json`. The names under `variants` are the versions to write. If the file is missing, get a checkout of `https://github.com/4wl2d/agent-docs-by-model`, called REPO, and run `python3 REPO/tools/agent_docs.py install --project .`. If it asks for `--variant HOST=VARIANT`, ask the user for the host and the model, and run it again with that option. `python3 REPO/tools/agent_docs.py which --model MODEL` prints the variant. If the user wants only the skill and no install, read `REPO/format/skills.md` and `REPO/variants/` instead of `.agents/format/`, and leave out the last command.
+1. Read `.agents/agent-docs.json`. The names under `variants` are the versions to write. If the file is missing, get a checkout of `https://github.com/4wl2d/agent-docs-by-model`, called REPO, and run `python3 REPO/tools/agent_docs.py install --project .`. If it asks for `--variant HOST=VARIANT`, ask the user for the host and the model, and run it again with that option. `python3 REPO/tools/agent_docs.py which --model MODEL` prints the variant. If the user wants only the skill and no install, ask for the hosts and models, and read `REPO/format/skills.md` and `REPO/variants/` instead of `.agents/format/`. In place of the last command, save each version as `NAME/SKILL.md` in the skill folder of its host, which the table in `REPO/docs/hosts.md` names.
 
 2. Read `.agents/format/skills.md` and the source of the procedure. If the skill exists already, go to step 3, and if the last row does not fit it, say so under `Open` in the report. Otherwise decide:
 
@@ -34,7 +34,7 @@ Run the commands in the root folder of the project, which `git rev-parse --show-
 | general advice, a task that happens only once, or no way to check the result | write nothing, tell the user why, then stop |
 | a task that comes back, with a source and a result that can be checked | go to step 3 |
 
-3. Choose the name: a verb and an object, such as `write-release-notes`. An existing skill keeps its name. For a new one, run `ls .agents/skill-sources .agents/skills .claude/skills .kent/skills ~/.agents/skills ~/.claude/skills ~/.codex/skills ~/.kent/skills ~/.hermes/skills`. Errors about missing folders are normal. If the name is in the list, choose another one.
+3. Choose the name: a verb and an object, such as `write-release-notes`. An existing skill keeps its name. For a new one, run `ls .agents/skill-sources .agents/skills .claude/skills .kent/skills ~/.agents/skills ~/.claude/skills ~/.codex/skills ~/.kent/skills ~/.hermes/skills`. Errors about missing folders are normal. If the name is in the list, choose another one. If `AGENTS.md` does not name the skill yet, add it under `Where to look` with its condition, such as "Tagging a version: skill `write-release-notes`", because Codex shows a model only the names of skills.
 
 4. Write `.agents/skill-sources/NAME/contract.md` in this form. The values are an example:
 
@@ -54,7 +54,7 @@ Run the commands in the root folder of the project, which `git rev-parse --show-
 
 If the skill is already in `.agents/skill-sources/`, change the contract first, then every version.
 
-An existing skill passes on all its behaviour, limits, scripts and references. Put scripts in `scripts/`, assets in `assets/` and every other file except `SKILL.md` in `references/`, next to the contract.
+An existing skill passes on all its behaviour, limits, scripts and references. Copy its scripts into `scripts/`, its assets into `assets/`, the folder `agents/` as it is, and every other file except `SKILL.md` into `references/`, next to the contract. Write the new paths in the contract and the versions. Copy its frontmatter fields besides `name` and `description` unchanged into every version. If one is `disable-model-invocation: true`, also write "Start this skill only when the user asks for it by name." under Must hold.
 
 Put a fixed series of commands into a script there. In the skill, call a script with its interpreter and its full path, such as `bash .agents/skill-sources/NAME/scripts/build.sh`. Run each command and script once. Write "not run" and the reason next to one that deploys, publishes, deletes, costs money or takes over five minutes.
 
@@ -65,17 +65,18 @@ Put a fixed series of commands into a script there. In the skill, call a script 
 - Every rule, command and file in OLD is also in `.agents/skill-sources/NAME/`.
 - `git ls-files OLD` lists its files, and `git status --short --ignored OLD` prints nothing. Git can then restore it.
 
-If both pass, run `rm -r OLD`, because the generated skill takes its place. If one fails, keep OLD, tell the user which test failed, and ask.
+If both pass, run `rm -r OLD`, because the generated skill takes its place. If one test fails, keep OLD, tell the user which one failed, and ask. If another skill folder is only a link to OLD, it goes together with OLD: run `rm LINK`, with no slash at the end.
 
 ## Finish
 
-Last command: `python3 .agents/tools/sync.py; python3 .agents/tools/check.py`. It is right when it prints `0 error(s)`. Leave an `unfilled slot` in `AGENTS.md` or `.agents/models/` as it is, and write under `Open` that the skill `write-agent-docs` has to fill it. For any other error fix the file it names and run it again, at most five times.
+Last command: `python3 .agents/tools/sync.py; python3 .agents/tools/check.py`. It is right when it prints `0 error(s)`. Leave errors about `AGENTS.md` and `.agents/models/` as they are, and write under `Open` that the skill `write-agent-docs` has to fix them. If it prints `outside the shared standard`, delete that field from every version, and name it under `Open`. If it was a limit, write it as a sentence under Must hold and in every version. For any other error fix what the line names and run it again, at most five times.
 
-Then use the skill once on a real case, or write `not tried`. Report in this form:
+Then use the skill once on a real case. If there is none, or the skill does something that needs approval, write `not tried`. Report in this form:
 
     Skill: NAME and purpose
     Versions: VARIANT, for each
     Commands run: COMMAND, last line of its output
     Not run: COMMAND and reason, or none
     Tried: the case and result, or not tried, and with which models
+    Copies: the folder that `install` printed, or none
     Open: what is unknown or needs the user

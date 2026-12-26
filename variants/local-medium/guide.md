@@ -15,13 +15,14 @@ Tuned for `Muse-Glimmer-1.5-30B`. Also read by `Qwen3.8-27B` and other local mod
 ## Docs for it
 
 - Put the limit whose breach costs most first. Number the limits and say which one wins.
+- Keep the notes to about 10 list items, because they count together with the rules in `AGENTS.md` (inference from [F13]).
 - Name the action and the path in a limit, and back it with a host permission or a script [LM-14].
 - Write facts out: command, flag, version, path. Where you cannot, name the file or the `--help` call that has the answer [LM-09].
 - Say "use X when Y". Leave out tool-call syntax and rules such as "explain after each call", because the chat templates set the form of a call [LM-05, LM-12].
 - Ask for the first real action, not for a plan [LM-19].
 - Give one command for a routine of several steps [LM-17].
 - Name the skill for a frequent task in `AGENTS.md`. The one thinking model tested, an 80B, chose the wrong skill in half of the cases of one benchmark [LM-16], and Codex CLI shows only skill names by default [LM-25].
-- Avoid the words "reasoning effort" or "reasoning strength" followed by a colon, because Glimmer then ignores the configured setting [LM-03]. Its template also changes angle-bracket image and video tags [LM-04]. Leave out literal tool-call and thinking tags [LM-12]. These traps hold for `AGENTS.md` too.
+- Do not write "reasoning effort" or "reasoning strength" followed by a colon anywhere, also not inside a sentence. Glimmer 1.5 then ignores the configured effort, if the host puts the text into the first system message [LM-03]. Its template also changes angle-bracket image and video tags and the opening of control tokens [LM-04]. Leave out literal tool-call and thinking tags [LM-12]. These traps hold for `AGENTS.md` too.
 
 ## Skills for it
 
@@ -29,7 +30,7 @@ Tuned for `Muse-Glimmer-1.5-30B`. Also read by `Qwen3.8-27B` and other local mod
 - Let the script check its arguments, retry timeouts and print an error that names the fix. Hiding error text lowered success in models up to 8B [LM-18].
 - Call the script by its path in `.agents/skill-sources/`, which is the same in every host.
 - Write branches as a table: what the output says, what to do.
-- Give one literal example of the output. Non-thinking models of 30B and more failed mostly on output format or reasoning [LM-16]. Keep to 3 to 5 format constraints for one output (inference from [LM-21]).
+- Give one literal example of the output. Non-thinking models of 30B and more failed mostly on output format or reasoning [LM-16]. Keep to one or two format constraints for one output, and check more than that with a script (inference from [LM-21]).
 - Before a destructive step, print a list, and block everything outside it [LM-14].
 - End with a named last action and its right result. Naming it helped one model of five and did not hurt the others [LM-20].
 - Design for a 64K window: a short body, one reference at a time, filtered output [LM-27].

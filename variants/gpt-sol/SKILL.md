@@ -7,18 +7,16 @@ description: "{{What it does, in under 57 characters.}} Use when {{situation in 
 
 # {{Skill title}}
 
+{{Only for a skill that the user alone may start, with `disable-model-invocation: true` in the frontmatter: "Start this skill only when the user asks for it by name." Delete this line for any other skill.}}
+
 **Outcome:** {{what exists or is true afterwards}}.
 **Done when:** `{{command}}` {{and what it shows when the result is right}}, and {{second condition, if there is one}}.
 
 Not for {{the nearest task that looks similar}}; use {{the alternative}}.
 
-## Approval
-
-- The user's approval is required before {{named action}}, because {{effect}}. Prepare {{what can be done first}}, then ask once.
-- Everything else in this skill needs no approval.
-
 ## Limits
 
+- {{Only step NUMBER needs, or No step needs}} the user's approval.
 - {{Fact, format or limit that has to be exact}}, because {{what breaks otherwise}}.
 - A new test is {{required for these changes, or not part of this skill}}.
 
@@ -26,7 +24,8 @@ Not for {{the nearest task that looks similar}}; use {{the alternative}}.
 
 1. {{Action with its exact command or file}}. Result: {{what can be seen now}}.
 2. {{Action}}. Result: {{what can be seen now}}.
-3. Run the check under "Done when".
+3. {{Named action; delete this step if none needs approval}}. The user's approval is required before this step, because {{effect}}. Have {{what can be done first}} ready, then ask once. Result: {{what can be seen now}}.
+4. Run the check under "Done when".
 
 For {{the simple case}}, skip step {{number}}.
 

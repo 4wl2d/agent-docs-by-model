@@ -12,7 +12,7 @@ The user's request wins over this file. A changed code of an existing carrier is
 
 ## Required
 
-- Create the adapter with `pnpm carrier:new NAME`, because it also registers it. A folder made by hand is not imported.
+- Create the adapter with `pnpm carrier:new NAME`, because it also registers it. `NAME` is in lowercase, as in the sample's file name. A folder made by hand is not imported.
 - Map a code in `src/carriers/NAME/codes.ts` only if the carrier's own code list makes its meaning clear, because a wrong status reaches customers by mail. Leave the others unmapped.
 - Where the code list and the sample disagree, follow the list and report the difference.
 - An unknown code returns `null`, as `AGENTS.md` requires. The created adapter already does this.

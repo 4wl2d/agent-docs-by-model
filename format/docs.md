@@ -38,7 +38,7 @@ Use these headings in this order. `Commands` and `Done` are required. Leave out 
 3. **Commands.** One line per task: what it does, the exact command, and its cost or condition if that matters. Give the narrow command (one module, one test) before the full one. If the project has no check yet, write "No check command yet. Add it here with the first test." and leave the check out of the model notes.
 4. **Rules.** Conventions the code does not show. Each has a scope and a reason.
 5. **Traps.** Facts that surprise people: generated files, two services with the same name, a test that needs a running database.
-6. **Where to look.** A condition and a file or skill: "Changing the schema: `docs/database.md`", "Tagging a version: skill `write-release-notes`". List every nested `AGENTS.md`, because some hosts never load them, and every skill of the project, because Codex shows a model only the names of skills.
+6. **Where to look.** A condition and a file or skill: "Changing the schema: `docs/database.md`", "Tagging a version: skill `write-release-notes`". List every nested `AGENTS.md`, because some hosts never load them, and every skill of the project, because Codex shows a model only the names of skills. For a skill that only the user may start, the condition is "only when the user asks for it by name".
 7. **Done.** What has to be true before the work is reported as finished, as things that can be observed.
 8. **Model notes.** Written by `sync.py` between two markers. Do not edit it.
 
@@ -77,8 +77,8 @@ Put the rules whose breach costs most at the top, because a host that cuts a lon
 
 - Before you change a doc that git does not hold as it is now (no git, or `git status --short --ignored FILE` prints a line), copy it to a new temporary folder and name the copy in the report. `install` does this for `AGENTS.md` and `CLAUDE.md` and prints the folder.
 - Keep every rule that is still true. Move it to its section, shorten it, and merge duplicates.
-- These are not rules of the project and go, named in the report: a persona, a request to think harder, general advice such as "write clean code", and a description that repeats the README or the folder names.
+- These are not rules of the project and go, named in the report: a persona, a request for more thinking, general advice such as "write clean code", and a description that repeats the README or the folder names.
 - Check a doubtful line against the code before removing it. List removed lines, each with a reason, in the report.
 - Text between markers of another tool belongs to that tool. Leave it in place.
-- If `CLAUDE.md` holds project facts, move them to `AGENTS.md`, so that other hosts see them too. Keep Claude-only lines below the marked block.
+- If `CLAUDE.md` holds project facts, move them to `AGENTS.md`, so that other hosts see them too. Keep Claude-only lines below the marked block. If there is no marked block, because Claude Code is not among the hosts, leave `@AGENTS.md` in `CLAUDE.md` or delete it if nothing else is left.
 - If a line you delete leaves a heading, an introduction or a reference without its content, delete that too.
