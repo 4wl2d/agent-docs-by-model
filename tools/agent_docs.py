@@ -134,6 +134,8 @@ def cmd_plan(args) -> int:
             print(f"  {one['damaged']}")
         for host, variants in one["hosts"].items():
             print(f"  {host}: {', '.join(variants)}")
+        if one["used"]:
+            print(f"  models used: {', '.join(one['used'])}")
         if not one["hosts"]:
             print("  no sessions here in this period; " + (
                 "the three models used most on this machine: install "
@@ -183,6 +185,7 @@ def cmd_install(args) -> int:
     else:
         report = usage(args)
         targets = [(Path(p["path"]), _hosts(args, p)) for p in report["projects"]]
+        used = {Path(p["path"]): install.plan(p)["used"] for p in report["projects"]}
         for project in report["projects"]:
             path = Path(project["path"])
             if project["kind"] == "home" or scan.git_folder(path):
@@ -202,6 +205,8 @@ def cmd_install(args) -> int:
         copies = "" if args.user else install.save_copies(root)
         written, kept, problems = install.install(root, hosts, user=args.user)
         print(f"{root}: {', '.join(h + ' ' + '+'.join(v) for h, v in hosts.items())}")
+        if not args.user and used[root]:
+            print(f"  models used: {', '.join(used[root])}")
         if copies:
             print(f"  git does not hold AGENTS.md or CLAUDE.md as they were before this run; copies are in {copies}")
         for name in written:

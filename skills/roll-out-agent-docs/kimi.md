@@ -55,7 +55,7 @@ When all projects are done, read both lists again. Result: every step has its re
 
 ## Report
 
-- For each project: path, variants by host, files written, rules removed or merged with the reason, skills converted, added or left alone, commands marked "not run", last line of the check with its warnings.
+- For each project: path, models used and their variants by host, files written, rules removed or merged with the reason, skills converted, added or left alone, commands marked "not run", last line of the check with its warnings.
 - For each project: every choice that you made and nobody had stated, such as when a new test is needed, for the user to confirm.
 - Once: hosts that could not be read, models placed by name only or skipped, projects and folders left out with the reason, and the `for the user:` lines (some hosts load project files only in a trusted folder).
 - A sentence that nothing was committed.

@@ -85,7 +85,7 @@ If there are several projects, write the list to a file in a new temporary folde
 
 For each project:
 
-- Path, and the variants for each host
+- Path, and the models used with their variants for each host
 - Files written, and the folder with copies if there is one
 - Rules removed or merged, each with the reason, or "none"
 - Skills converted, added or left alone, or "none"

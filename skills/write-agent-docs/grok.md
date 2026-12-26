@@ -15,7 +15,7 @@ Not for README files and other text for people. A repeatable procedure is a skil
 ## Limits
 
 - Change agent docs only. If they show that the code or the CI is wrong, report it.
-- An existing rule stays unless it is false, duplicate or enforced by a tool. These are not rules of the project, so delete them: a persona, a request for more thinking, general advice such as "write clean code", and a description that repeats the README or the folder names. Each removed line goes into the report with its reason.
+- An existing rule stays unless it is false, duplicate or enforced by a tool. These are not rules of the project, so delete them: a persona, a request for more thinking, general advice such as "write clean code", and a description that repeats the README or the folder names. Each removed line goes into the report with its reason. A line in `CLAUDE.md` about a feature of Claude Code, such as plan mode, stays there word for word, below the marked block. Do not turn it into a rule for every model.
 - When you delete a line, delete the heading, introduction or reference that has no content without it.
 - If git does not hold a doc as it is now, copy it to a new temporary folder before you change it, and name the copy in the report. When `install` runs, it does this for `AGENTS.md` and `CLAUDE.md` and prints the folder.
 - `sync.py` writes the marked blocks in `AGENTS.md` and `CLAUDE.md` and the files under `generated` in `.agents/agent-docs.json`. Do not edit them yourself.

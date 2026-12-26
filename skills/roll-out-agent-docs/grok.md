@@ -56,6 +56,6 @@ Finish one project before the next. With more than five, you may give each to a 
 
 ## Report
 
-For each project: its path, the variants by host, files written, rules removed or merged with the reason, skills converted, added or left alone, commands marked "not run", and the last line of `check` with its warnings. If you made a choice for the project that nobody had stated, such as when a new test is needed, name it as your choice, for the user to confirm.
+For each project: its path, the models used and their variants by host, files written, rules removed or merged with the reason, skills converted, added or left alone, commands marked "not run", and the last line of `check` with its warnings. If you made a choice for the project that nobody had stated, such as when a new test is needed, name it as your choice, for the user to confirm.
 
 Then once: hosts that could not be read, models placed by name only or skipped, projects or folders left out with the reason, and the `for the user:` lines (some hosts load project files only in a trusted folder). Say that nothing was committed.

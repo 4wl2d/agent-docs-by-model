@@ -66,7 +66,7 @@ If a project cannot be finished, note the reason and go on with the next one.
 
 For each project:
 
-- its path, and the variants by host
+- its path, and the models used and their variants by host
 - files written, and rules removed or merged with the reason
 - skills converted, added or left alone
 - commands marked "not run"

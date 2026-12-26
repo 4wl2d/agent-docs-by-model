@@ -14,7 +14,7 @@ Not for README files and other text for people. A procedure with several steps i
 
 - Change agent docs only. If the code or the CI is wrong, report it and leave it.
 - Write only what you read in a project file, saw in the output of a command or were told by the user. Do not make up a rule, command, path or value. Only a slot in the notes that asks for a decision is different, see step 6.
-- Keep the existing rules. Remove a rule only if it is false, a duplicate, or enforced by a tool. If you cannot tell, keep it. These are not rules of the project, so delete them: a persona such as "you are a senior engineer", a request for more thinking, general advice such as "write clean code", and a description that repeats the README or the folder names. Report each removed line with the reason.
+- Keep the existing rules. Remove a rule only if it is false, a duplicate, or enforced by a tool. If you cannot tell, keep it. These are not rules of the project, so delete them: a persona such as "you are a senior engineer", a request for more thinking, general advice such as "write clean code", and a description that repeats the README or the folder names. Report each removed line with the reason. A line in `CLAUDE.md` about a feature of Claude Code, such as plan mode, stays there word for word, below the marked block. Do not turn it into a rule for every model.
 - When you delete a line, also delete the heading, introduction or reference that has no content without it.
 - Do not run a command that is slow (over about five minutes), costs money, or changes or deletes data just to check it.
 - If a write is refused, ask for approval to run that step outside the sandbox. Do not write the files to another folder.

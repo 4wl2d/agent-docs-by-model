@@ -33,7 +33,7 @@ For a change of one line where the format is installed, read the format, and the
 
 - A project fact or rule is written once, in `AGENTS.md`. Notes say only how that model should work here. What only some tasks need goes into an existing doc, with a line under `Where to look`. During a rollout it stays in `AGENTS.md`, and the report suggests the move.
 - Do not make up a rule. What neither the project nor the user says does not go into `AGENTS.md`.
-- An existing rule stays unless it is false, duplicate or enforced by a tool. These are not rules of the project, so take them out: a persona, a request for more thinking, general advice such as "write clean code", and a description that repeats the README or the folder names. The report names each removed line with its reason.
+- An existing rule stays unless it is false, duplicate or enforced by a tool. These are not rules of the project, so take them out: a persona, a request for more thinking, general advice such as "write clean code", and a description that repeats the README or the folder names. The report names each removed line with its reason. A line in `CLAUDE.md` about a feature of Claude Code, such as plan mode, stays there word for word, below the marked block. Do not turn it into a rule for every model.
 - A deleted line takes with it the heading, introduction or reference that has no content without it.
 - Use the wording of the format in these files: its headings, short list items, `condition: file` lines, and limits that say "do not". This applies even where your usual writing style differs.
 - Do not edit text that `sync.py` writes: the marked blocks in `AGENTS.md` and `CLAUDE.md`, and the files under `generated` in `.agents/agent-docs.json`.

@@ -17,7 +17,7 @@ For a repeatable procedure use `write-agent-skill`.
 - Do not edit the marked blocks in `AGENTS.md` and `CLAUDE.md`, or the files under `generated` in `.agents/agent-docs.json`. A script writes them.
 - Do not make up a rule. What neither the project nor the user says does not go into `AGENTS.md`.
 - Keep every existing rule unless it is false, duplicate or enforced by a tool. If the code does not tell you whether a rule is still true, keep it and list it as a question in the report.
-- These are not rules of the project, so delete them: a persona, a request for more thinking, general advice such as "write clean code", and a description that repeats the README or the folder names.
+- These are not rules of the project, so delete them: a persona, a request for more thinking, general advice such as "write clean code", and a description that repeats the README or the folder names. A line in `CLAUDE.md` about a feature of Claude Code, such as plan mode, stays there word for word, below the marked block. Do not turn it into a rule for every model.
 - With a deleted line, delete the heading, introduction or reference that has no content without it.
 - Do not run a slow, paid or destructive command just to check it.
 - If a write is refused, ask for approval to run that step outside the sandbox. Do not write the files somewhere else.

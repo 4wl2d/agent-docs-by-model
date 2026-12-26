@@ -186,10 +186,14 @@ def running_model() -> tuple:
     return host, found[host]
 
 
-def guess(host: str, config: dict) -> str:
+def guess(host: str, config: dict, model: str = "") -> str:
     """The notes to use when the model id is unknown or has no variant here."""
-    if host in config["hosts"]:
-        return config["hosts"][host][0]
+    here = config["hosts"].get(host, [])
+    # A model of the same family is closer than another one in the same host.
+    by_need = sorted(config["variants"], key=lambda v: -config["variants"][v]["explicitness"])
+    family = [v for v in [*here, *by_need] if re.search(rf"\b{v.split('-')[0]}\b", model, re.I)]
+    if family or here:
+        return (family or here)[0]
     # No session id at all: it can only be a host that exports none.
     known = {name for name, _, _ in HOSTS}
     silent = [v for name, variants in config["hosts"].items() if name not in known for v in variants]
@@ -221,7 +225,7 @@ def main() -> int:
         host = running_model()[0]
     variant = pick_variant(model, config["variants"]) if model else ""
     if not variant:
-        variant = guess(host, config)
+        variant = guess(host, config, model)
         print(f"notes.py: {'no notes for ' + model if model else 'the running model could not be identified'}; "
               f"using {variant}", file=sys.stderr)
     if args.name:

@@ -383,8 +383,10 @@ class CommandLineTest(Project):
         self.assertEqual(code, 0, out)
         for text in ("claude-code: claude-opus, claude-haiku", "grok: grok", "kent: gpt-astra", "pi: local-medium"):
             self.assertIn(text, out)
+        self.assertIn("claude-opus-5-6 in claude-code (2 sessions, 0 subagents)", out)
         code, out, _ = self.run_tool("install")
         self.assertEqual(code, 0, out)
+        self.assertIn("claude-opus-5-6 in claude-code (2 sessions, 0 subagents)", out)
         self.assertIn("for the user: Grok loads", out)
         self.assertNotIn("Hermes loads", out)
         self.assertEqual(self.run_tool("check")[0], 1)
@@ -419,6 +421,18 @@ class CommandLineTest(Project):
         self.assertEqual(self.run_tool("--name", script=tool)[1], "claude-opus\n")
         env = {"CODEX_THREAD_ID": "unknown"}
         self.assertEqual(self.run_tool("--name", script=tool, env=env)[1], "gpt-luna\n")
+
+    def test_model_without_notes_gets_those_of_its_family(self):
+        self.install({"kent": ["claude-opus", "gpt-astra"], "codex": ["gpt-luna"]})
+        tool = self.root / ".agents/tools/notes.py"
+        for model, env, variant in (("gpt-6.2-sol", {"CODEX_THREAD_ID": "unknown"}, "gpt-luna"),
+                                    ("gpt-6.2-sol", {}, "gpt-luna"), ("claude-sonnet-5-6", {}, "claude-opus"),
+                                    ("claude-sonnet-5-6", {"CODEX_THREAD_ID": "unknown"}, "claude-opus"),
+                                    ("grok-4.7", {"CODEX_THREAD_ID": "unknown"}, "gpt-luna")):
+            with self.subTest(model=model, env=env):
+                code, out, err = self.run_tool("--name", "--model", model, script=tool, env=env)
+                self.assertEqual((code, out), (0, variant + "\n"), err)
+                self.assertIn(f"no notes for {model}", err)
 
     def test_named_worktree_gets_the_files(self):
         stores.build(self.root.parent, self.root, stores.repo(self.root.parent / "other"))

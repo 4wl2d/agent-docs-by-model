@@ -17,10 +17,10 @@ Not for README files and other text for people. For a procedure with several ste
 
 - Change agent docs only. If the code or the CI is wrong, report it and leave it.
 - Write only what you read in a project file, saw in the output of a command or were told by the user. Agents follow these files, so a made-up rule, command or path does damage. A slot in the notes that asks for a decision is different, see "Missing data".
-- Keep the existing rules, because their reason may not show in the code. Remove one only if it is false, a duplicate, or enforced by a tool. These are not rules of the project, so delete them: a persona, a request for more thinking, general advice such as "write clean code", and a description that repeats the README or the folder names.
-- With a deleted line, delete the heading, introduction or reference that has no content without it.
+- Keep the existing rules. Remove one only if it is false, a duplicate, or enforced by a tool. These are not rules of the project, so delete them: a persona, a request for more thinking, general advice such as "write clean code", and a description that repeats the README or the folder names.
+- With a deleted line, delete the heading or sentence that has no content without it.
 - Do not run a command that is slow (over about five minutes), costs money, or changes or deletes data just to check it.
-- Codex's default sandbox refuses writes to `.agents/`. Ask for approval to run such a step outside the sandbox. If that is refused, stop and report it. Do not write the files to another folder, because no host loads them there.
+- Codex's default sandbox refuses writes to `.agents/`. Ask for approval to run such a step outside the sandbox. If that is refused, stop and report it. Do not write the files elsewhere, because no host loads them there.
 - Do not edit the text between the `agent-docs:begin` and `agent-docs:end` markers, or the files listed under `generated` in `.agents/agent-docs.json`. `sync.py` overwrites them.
 
 ## Steps
@@ -44,6 +44,7 @@ Run every command in the root folder of the project, which `git rev-parse --show
    | The fact | Where it goes |
    |---|---|
    | True for the whole project | `AGENTS.md`. Move project facts from `CLAUDE.md` there too |
+   | About a feature of Claude Code, such as plan mode | It stays in `CLAUDE.md`, word for word |
    | True in one folder only | `AGENTS.md` in that folder, and a line under `Where to look` in the root file |
    | Needed for some tasks only | An existing doc, and a line under `Where to look`. If `roll-out-agent-docs` sent you here: `AGENTS.md`, and suggest the move in the report |
    | Plain from the code or README, or enforced by a tool | Nowhere |

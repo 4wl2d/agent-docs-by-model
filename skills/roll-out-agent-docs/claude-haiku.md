@@ -83,6 +83,6 @@ You are finished when every project in the list passed its check after your last
 
 ## Report
 
-For each project: its path, the variants for each host, the files written, the folder with copies if there is one, rules removed or merged with the reason, skills converted, added or left alone, commands marked "not run", the last line of the check, and its warnings. Add each choice that you made and nobody had stated, such as when a new test is needed, for the user to confirm.
+For each project: its path, the models used with their variants for each host, the files written, the folder with copies if there is one, rules removed or merged with the reason, skills converted, added or left alone, commands marked "not run", the last line of the check, and its warnings. Add each choice that you made and nobody had stated, such as when a new test is needed, for the user to confirm.
 
 Then once: hosts that could not be read, models placed by name only or skipped, projects or folders left out with the reason, and the `for the user:` lines. Say that nothing was committed. If a project is open, say that the request is not finished.

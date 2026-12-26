@@ -69,7 +69,7 @@ Last command:
 
 After a fix, run the last command again, at most five times. Then write the report. Copy into it:
 
-- from step 3, the line with PROJECT and its variants, and the lines you kept
+- from step 3, the line with PROJECT and its variants, the line `models used`, and the lines you kept
 - from the last command, the warnings, the line with `error(s)` and the git lines, or the `wrote` lines from step 3 if there are no git lines
 
 Then add these lines:

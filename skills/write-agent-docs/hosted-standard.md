@@ -17,7 +17,7 @@ Not for README files and other text for people. A repeatable procedure is a skil
 - Do not run a slow, paid or destructive command just to check it. Write "not run" next to it, with the reason.
 - Do not edit generated text: the marked blocks in `AGENTS.md` and `CLAUDE.md`, and the files listed under `generated` in `.agents/agent-docs.json`.
 - Do not make up a rule. What neither the project nor the user says does not go into `AGENTS.md`.
-- Keep every existing rule, unless it is false, a duplicate, or enforced by a tool. These are not rules of the project, so delete them: a persona, a request for more thinking, general advice such as "write clean code", and a description that repeats the README or the folder names. Name each removed line and the reason in the report.
+- Keep every existing rule, unless it is false, a duplicate, or enforced by a tool. These are not rules of the project, so delete them: a persona, a request for more thinking, general advice such as "write clean code", and a description that repeats the README or the folder names. Name each removed line and the reason in the report. A line in `CLAUDE.md` about a feature of Claude Code, such as plan mode, stays there word for word, below the marked block. Do not turn it into a rule for every model.
 - When you delete a line, delete the heading, introduction or reference that has no content without it.
 - If git does not hold a doc as it is now, copy it to a new temporary folder before you change it, and name the copy in the report. When `install` runs, it does this for `AGENTS.md` and `CLAUDE.md` and prints the folder.
 - If a write is refused, ask for approval to run that step outside the sandbox. Do not write the files somewhere else.

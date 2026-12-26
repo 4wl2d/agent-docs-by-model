@@ -39,6 +39,7 @@ If the install asks for `--variant HOST=VARIANT`, run it again with that option.
 |---|---|
 | a fact, rule or command for every model | `AGENTS.md`, under one of its headings |
 | something that only some tasks need | an existing doc, with a line under `Where to look` in `AGENTS.md`. During a rollout: `AGENTS.md`, and suggest the move under `Open` |
+| a line about a feature of Claude Code, such as plan mode | it stays in `CLAUDE.md`, unchanged |
 | a persona such as "you are a senior engineer", a request for more thinking, advice such as "write clean code", or text that repeats the README or the folder names | nowhere, because it is not a rule. If the file has it, delete it and report it |
 | how one model should work here | `.agents/models/VARIANT.md`. If the notes file is missing, copy `.agents/format/VARIANT/model-notes.md` there without its first line |
 | a slot, which is a text in double braces, that asks for a fact | fill it from the README, a file such as `package.json` or `Makefile`, or the CI files. If they do not have it, delete the line and name it under `Open` |

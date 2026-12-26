@@ -67,7 +67,7 @@ Finished when every project in the list has passed its check or is in the report
 
 For each project:
 
-- Path, and the variants for each host
+- Path, and the models used with their variants for each host
 - Files written, and the folder with copies if there is one
 - Rules removed or merged, each with the reason
 - Skills converted, added or left alone

@@ -80,5 +80,5 @@ Put the rules whose breach costs most at the top, because a host that cuts a lon
 - These are not rules of the project and go, named in the report: a persona, a request for more thinking, general advice such as "write clean code", and a description that repeats the README or the folder names.
 - Check a doubtful line against the code before removing it. List removed lines, each with a reason, in the report.
 - Text between markers of another tool belongs to that tool. Leave it in place.
-- If `CLAUDE.md` holds project facts, move them to `AGENTS.md`, so that other hosts see them too. Keep Claude-only lines below the marked block. If there is no marked block, because Claude Code is not among the hosts, leave `@AGENTS.md` in `CLAUDE.md` or delete it if nothing else is left.
+- If `CLAUDE.md` holds project facts, move them to `AGENTS.md`, so that other hosts see them too. A line about a feature of Claude Code, such as plan mode, stays below the marked block, word for word. Reworded as a rule for every model, it would bind hosts that lack the feature or use it differently. If there is no marked block, because Claude Code is not among the hosts, leave `@AGENTS.md` in `CLAUDE.md` or delete it if nothing else is left.
 - If a line you delete leaves a heading, an introduction or a reference without its content, delete that too.

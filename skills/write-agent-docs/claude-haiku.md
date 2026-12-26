@@ -45,6 +45,7 @@ Run every command in the root folder of the project. `git rev-parse --show-tople
    | The fact | Where it goes |
    |---|---|
    | True for the whole project | `AGENTS.md`. Move project facts from `CLAUDE.md` there too |
+   | About a feature of Claude Code, such as plan mode | It stays in `CLAUDE.md`, word for word |
    | True in one folder only | `AGENTS.md` in that folder, and a line under `Where to look` in the root file |
    | Needed for some tasks only | An existing doc, and a line under `Where to look`. If `roll-out-agent-docs` sent you here: `AGENTS.md`, and suggest the move in the report |
    | Plain from the code or README, or enforced by a tool | Nowhere |

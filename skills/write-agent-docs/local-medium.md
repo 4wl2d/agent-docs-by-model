@@ -49,7 +49,7 @@ If the user asked for one change, use steps 3 to 5 only for that change, then go
 | Where to look | files in the docs folder, every nested `AGENTS.md`, the project's own skills | delete the section |
 | Done | the full check from Commands | at least the line "The report says what changed, which commands ran with their result, and what was not checked." |
 
-Text in `CLAUDE.md` that holds for every model moves to `AGENTS.md`. Lines only for Claude stay there. Text that only some tasks need goes into an existing doc, with a line under `Where to look`. If `roll-out-agent-docs` sent you here, leave it in `AGENTS.md` and suggest the move in the report. Check a nested `AGENTS.md` in the same way. Do not add a new nested file; if a folder needs one, say so in the report.
+Text in `CLAUDE.md` that holds for every model moves to `AGENTS.md`. A line about a feature of Claude Code, such as plan mode, stays there unchanged. Text that only some tasks need goes into an existing doc, with a line under `Where to look`. If `roll-out-agent-docs` sent you here, leave it in `AGENTS.md` and suggest the move in the report. Check a nested `AGENTS.md` in the same way. Do not add a new nested file; if a folder needs one, say so in the report.
 
 4. Run each command that you list, except one that deploys, publishes, migrates, deletes, costs money, or needs a password. Do not install packages.
 

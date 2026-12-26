@@ -63,6 +63,6 @@ Take one project through all steps before the next. If the request covers many p
 
 ## Report
 
-For each project: its path, the variants by host, the files written, the folder with copies if `install` made one, rules removed or merged with the reason, skills converted, added or left alone, commands marked "not run", and the result of the check with its warnings. If you made a choice for the project that nobody had stated, such as when a new test is needed, name it as your choice, for the user to confirm.
+For each project: its path, the models used and their variants by host, the files written, the folder with copies if `install` made one, rules removed or merged with the reason, skills converted, added or left alone, commands marked "not run", and the result of the check with its warnings. If you made a choice for the project that nobody had stated, such as when a new test is needed, name it as your choice, for the user to confirm.
 
 Then once for all: hosts that could not be read, models placed by name only or skipped, folders left out with the reason, the lines that `install` prints as `for the user:` (some hosts load project files only in a trusted folder), and the sentence that nothing was committed.

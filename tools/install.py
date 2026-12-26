@@ -71,8 +71,9 @@ def plan(project: dict) -> dict:
             damaged = str(error)
     skills = [_name(s, root) for s in skills]
     models = {r["model"]: registry.resolve(r["model"]) for r in rows}
+    used = [f"{r['model']} in {r['host']} ({r['sessions']} sessions, {r['subagent_sessions']} subagents)" for r in rows if r not in skipped]
     return {"path": str(root), "kind": project["kind"], "installed": manifest.is_file(), "damaged": damaged, "hosts": hosts,
-            "models": models, "skipped": [f"{r['model']} in {r['host']}, last used {r['last_used']}" for r in skipped],
+            "models": models, "used": used, "skipped": [f"{r['model']} in {r['host']}, last used {r['last_used']}" for r in skipped],
             "unchecked": sorted(m for m in models if not registry.known(m)),
             "files": files, "own_skills": skills}
 

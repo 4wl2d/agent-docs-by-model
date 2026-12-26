@@ -31,7 +31,7 @@ A version for a light or local model may do less in one session: one project, no
 
 ## Report
 
-For each project: path, variants by host, files written, rules removed or merged with the reason, skills converted or added, commands not run, result of the check with its warnings (such as folders that git ignores). Then once: hosts that could not be read, models placed by name only, projects left out and why, and the lines that `install` prints "for the user" (some hosts load project files only in a trusted folder). Choices made for the project that nobody had stated are named as such. Say that nothing was committed.
+For each project: path, models used and their variants by host, files written, rules removed or merged with the reason, skills converted or added, commands not run, result of the check with its warnings (such as folders that git ignores). Then once: hosts that could not be read, models placed by name only, projects left out and why, and the lines that `install` prints "for the user" (some hosts load project files only in a trusted folder). Choices made for the project that nobody had stated are named as such. Say that nothing was committed.
 
 ## Tried with
 
