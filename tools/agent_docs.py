@@ -235,6 +235,8 @@ def cmd_check(args) -> int:
     code = 0
     for root in _roots(args):
         print(root)
+        for name in install.unconverted(root) if not args.user else []:
+            print(f"not converted: {name}; write its versions, or say in the report why it was left alone")
         code = max(code, check.show(check.check_project(root)))
     return code
 

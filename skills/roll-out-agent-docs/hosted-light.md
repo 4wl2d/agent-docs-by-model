@@ -52,7 +52,7 @@ If there are several projects, write the list to a file in a new temporary folde
 5. Convert the skills that `plan` lists after `skill(s) of its own`:
    - `(link to FOLDER)`, and FOLDER is in the list too: it is the same skill under a second name. Convert it once, and delete the link together with the old folder.
    - `(link to a place outside the project)`, or the skill is part of a submodule, or a plugin or lock file names it: another tool updates it. Leave it and report it.
-   - Any other: follow `REPO/skills/write-agent-skill/hosted-light.md` from its step 2, in `PATH`.
+   - Any other, also one whose `folder stays`: follow `REPO/skills/write-agent-skill/hosted-light.md` from its step 2, in `PATH`.
    - None listed: go on. Write no new skills here. If you saw a procedure that meets the conditions in `REPO/format/skills.md`, suggest it in the report.
 6. Run `python3 PATH/.agents/tools/sync.py`.
 7. Run `python3 REPO/tools/agent_docs.py check --project PATH`.

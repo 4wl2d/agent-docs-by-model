@@ -37,7 +37,7 @@ If this file lies in `skills/roll-out-agent-docs/` of a folder that also has `to
 
 The period is 30 days. If the user names another, add `--days N` to every `scan`, `plan` and `install`.
 
-If there are several projects, write the list to a file in a new temporary folder, and mark each project there when its check passes.
+With several projects, write the list to a file in a new temporary folder, and mark each project there when its check passes.
 
 ## Step 3: Do this for each project
 
@@ -48,7 +48,7 @@ If there are several projects, write the list to a file in a new temporary folde
    |---|---|
    | `no sessions here` | The line ends with `--variant` options for the models used most on this machine. Add all of them to the command in item 3. If it shows only `--variant HOST=VARIANT`, ask the user for the host and model. `python3 REPO/tools/agent_docs.py which --model MODEL` prints the variant |
    | `placed by name only`, `skipped as rare`, `could not be read` | Copy the line into the report and go on |
-   | `not a project` | Report it and take the next project |
+   | `not a project` | Report it and go on |
 
 3. Run `python3 REPO/tools/agent_docs.py install --project PATH`. It keeps text that is already there.
 
@@ -68,7 +68,7 @@ If there are several projects, write the list to a file in a new temporary folde
    |---|---|
    | `(link to FOLDER)`, and FOLDER is in the list too | It is the same skill under a second name. Convert it once, and delete the link together with the old folder |
    | `(link to a place outside the project)`, or it is part of a submodule, or a plugin or lock file names it | Another tool updates it. Leave it and report it |
-   | Any other | Follow `REPO/skills/write-agent-skill/gpt-luna.md` from its step 2, in `PATH` |
+   | Any other, also one whose `folder stays` | Follow `REPO/skills/write-agent-skill/gpt-luna.md` from its step 2, in `PATH` |
    | None listed | Write no new skills here. If a procedure meets the conditions in `REPO/format/skills.md`, suggest it in the report |
 
 6. Run `python3 PATH/.agents/tools/sync.py`, then `python3 REPO/tools/agent_docs.py check --project PATH`.

@@ -70,13 +70,22 @@ def plan(project: dict) -> dict:
             damaged = str(error)
     present = {} if damaged else {**installed_hosts(root), **hosts}
     skills = [_name(s, root) + ("" if not present or sync.written_again(s.parent.relative_to(root).as_posix(), present)
-                                else " (stays: its host is not installed here)") for s in skills]
+                                else " (convert it, but this folder stays: its host is not installed here)") for s in skills]
     models = {r["model"]: registry.resolve(r["model"]) for r in rows}
     used = [f"{r['model']} in {r['host']} ({r['sessions']} sessions, {r['subagent_sessions']} subagents)" for r in rows if r not in skipped]
     return {"path": str(root), "kind": project["kind"], "installed": manifest.is_file(), "damaged": damaged, "hosts": hosts,
             "models": models, "used": used, "skipped": [f"{r['model']} in {r['host']}, last used {r['last_used']}" for r in skipped],
             "unchecked": sorted(m for m in models if not registry.known(m)),
             "files": files, "own_skills": skills}
+
+
+def unconverted(root: Path) -> list:
+    """Skills of the project that only some of the installed hosts can load, because they have no source yet."""
+    if not (root / ".agents/agent-docs.json").is_file():
+        return []
+    skills = plan({"path": str(root), "kind": "repo", "models": []})["own_skills"]
+    names = [s.split(" (")[0] for s in skills if "a place outside the project" not in s]
+    return [n for n in names if not (root / ".agents/skill-sources" / n.rsplit("/", 1)[-1]).is_dir()]
 
 
 def _name(folder: Path, root: Path) -> str:

@@ -480,9 +480,16 @@ class SkillsOfOtherHosts(test_tools.Project):
             return install.plan({"path": str(self.root), "kind": "repo", "models": rows})["own_skills"]
         self.assertEqual(own(("claude-code", "claude-opus-5-6")), [".claude/skills/tag-release"])
         self.assertEqual(own(), [".claude/skills/tag-release"])
-        self.assertIn("(stays: ", own(("codex", "gpt-6.3-astra"))[0])
+        self.assertIn("(convert it, but this folder stays: ", own(("codex", "gpt-6.3-astra"))[0])
         self.install({"claude-code": ["claude-opus"]})
         self.assertEqual([s for s in own(("codex", "gpt-6.3-astra")) if "tag-release" in s], [".claude/skills/tag-release"])
+
+    def test_rollout_check_names_a_skill_without_versions(self):
+        self.assertEqual(install.unconverted(self.root), [])            # nothing is installed yet
+        self.install({"codex": ["gpt-astra"]})
+        self.assertEqual(install.unconverted(self.root), [".claude/skills/tag-release"])
+        self.convert()
+        self.assertEqual(install.unconverted(self.root), [])
 
     def test_check_reports_a_lost_skill(self):
         self.install({"codex": ["gpt-astra"]})

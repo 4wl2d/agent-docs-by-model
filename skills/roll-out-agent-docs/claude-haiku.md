@@ -67,7 +67,7 @@ If there are several projects, write the list to a file in a new temporary folde
    |---|---|
    | `(link to FOLDER)`, and FOLDER is in the list too | It is the same skill under a second name. Convert it once, and delete the link together with the old folder |
    | `(link to a place outside the project)`, or it is part of a submodule, or a plugin or lock file names it | Another tool updates it. Leave it and report it |
-   | Any other | Follow `REPO/skills/write-agent-skill/claude-haiku.md` from its step 2, in `PATH` |
+   | Any other, also one whose `folder stays` | Follow `REPO/skills/write-agent-skill/claude-haiku.md` from its step 2, in `PATH` |
    | None listed | Go on. Write no new skills here. If you saw a procedure that meets the conditions in `REPO/format/skills.md`, suggest it in the report |
 
 6. Run `python3 PATH/.agents/tools/sync.py`, then `python3 REPO/tools/agent_docs.py check --project PATH`.
