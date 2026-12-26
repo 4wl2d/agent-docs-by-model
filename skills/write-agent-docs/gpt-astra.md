@@ -1,0 +1,40 @@
+---
+name: write-agent-docs
+description: "Write or update a project's agent docs. Use when AGENTS.md or the model notes are missing, have unfilled slots, or no longer match the code, or when an agent had to be corrected twice on the same point."
+---
+
+# Write agent docs
+
+**Outcome:** `AGENTS.md`, any nested `AGENTS.md` and the notes in `.agents/models/` are true today and follow the format.
+
+**Complete when:** `python3 .agents/tools/sync.py` has run, `python3 .agents/tools/check.py` ends with `0 error(s)`, and every warning is fixed or explained in the report.
+
+The user's request wins over this file. README files and other text for people are not agent docs. A repeatable procedure belongs in a skill, see `write-agent-skill`.
+
+## Sources
+
+- Before writing: `.agents/format/docs.md`. It holds the sections, the test each line has to pass, and the limits.
+- Before writing the notes for a model: `.agents/format/<variant>/guide.md`. Start from the `model-notes.md` next to it. `.agents/agent-docs.json` lists the variants in use.
+- If `.agents/agent-docs.json` is missing, the format is not installed. Run `python3 REPO/tools/agent_docs.py install --project PATH`, where `REPO` is a checkout of `https://github.com/4wl2d/agent-docs-by-model`, cloned into a temporary folder if there is none. If the install finds no sessions to choose from, add `--variant HOST=VARIANT` for your model and any others the user names. `python3 REPO/tools/agent_docs.py which` prints your host and variant. With `--model ID` it prints the variant of another model. If the user wants the text without an install, read the same files in `REPO/format/` and `REPO/variants/`, and leave out the two project scripts.
+
+## Required
+
+- Change agent docs only. If they show that the code or the CI is wrong, report it.
+- Write a project fact or rule once, in `AGENTS.md`. Notes say only how that model should work here. What only some tasks need goes into an existing doc, with a line under `Where to look`. During a rollout other docs are not covered: keep the text in `AGENTS.md` and suggest the move in the report.
+- Keep an existing rule unless it is false, duplicate or enforced by a tool. Name each removed rule with its reason in the report, because the loss is hard to notice later.
+- Run each command you list, or write "not run" and the reason next to it. Do not run a slow, paid or destructive command just to check it, and do not replace it with another that has the same effect.
+- Leave the marked blocks in `AGENTS.md` and `CLAUDE.md` alone, and the files under `generated` in `.agents/agent-docs.json`. `sync.py` writes them again. If the check reports an error, fix the source text, not the check.
+- Write for the model that will read the notes. It may need steps that you would leave out.
+- Use the wording of the format in these files: its headings, `condition: file` lines, and limits that say "do not". Your usual writing style applies to the report.
+
+Codex's default sandbox makes `.agents/` read-only. Ask for approval to run a step that writes there outside the sandbox. If the approval is refused, stop and report it. Do not write the files to another folder, because no host loads them from there.
+
+## Judgement
+
+Take facts from manifests, CI files, scripts and the code. Old docs are claims to check against these.
+
+The lines worth most are the narrow check for one module, actions that need the user's approval, and facts that surprise someone who has read the code. A short file that has these is finished.
+
+## Report
+
+What changed and why, which commands ran with their result, which are marked "not run", and which rules were removed.

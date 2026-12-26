@@ -1,0 +1,58 @@
+---
+name: write-agent-skill
+description: "Write or convert a skill with a version per model. Use when a repeated procedure should become a skill, or an existing skill has to change or work for more models."
+---
+
+# Write agent skill
+
+**Result:** `.agents/skill-sources/<skill>/` holds a `contract.md` and a version for each model used in the project, and the host folders are generated from it. If a skill is not justified, the smaller thing that fits exists instead.
+
+**Finished when:** `python3 .agents/tools/sync.py` ran, then `python3 .agents/tools/check.py` ends with `0 error(s)`, the skill was used once on a real case or the report says that it was not tried, and the report is written.
+
+Not for a single rule or command. That is a line in `AGENTS.md`; use `write-agent-docs`.
+
+## Approvals and limits
+
+- Ask the user before deleting an old skill folder that is not committed in git, because it cannot be restored.
+- Do not run a slow, paid or destructive command just to check it. Mark it "not run" in the skill.
+- If a write is refused, ask for approval to run that step outside the sandbox. Codex's default sandbox makes `.agents/` read-only. Do not write the files somewhere else.
+- Do not edit generated folders. They are listed under `generated` in `.agents/agent-docs.json`.
+- All versions of a skill have the same outcome, limits and facts. Only order, detail, tone and length differ.
+
+## Steps
+
+1. **Check that the format is installed.** Look for `.agents/agent-docs.json` in the project.
+   - It is there: go on.
+   - It is missing: get a checkout of `https://github.com/4wl2d/agent-docs-by-model`, called `REPO` here, and run `python3 REPO/tools/agent_docs.py install --project PATH`. If it prints `no recent sessions to choose from`, ask the user which hosts and models are used here. Find each variant with `python3 REPO/tools/agent_docs.py which --model ID`, and run `install` again with `--variant HOST=VARIANT` for each. After the install, fill the slots in `AGENTS.md` and `.agents/models/` with `write-agent-docs`, because `check.py` counts empty slots as errors.
+   - The user wants only the skill and no install: read the same files in `REPO/format/` and `REPO/variants/<variant>/`, and leave out `sync.py` and `check.py`.
+2. **Decide if a new skill is justified.** Read `.agents/format/skills.md`. All three have to hold: the task comes back and cannot be guessed from the code, there is a source for the procedure, and the result can be checked. If one is missing, make the smaller form, report it, and stop here:
+   - One fact or rule: a line in `AGENTS.md`.
+   - A fixed series of commands: a script, with one line in `AGENTS.md`.
+   - General advice: nothing.
+
+   An existing skill is converted or changed as asked. If it fails one of the three conditions, say so in the report.
+3. **Choose the name:** a verb and an object, such as `write-release-notes`. It has to be unique among the project's skills and the user's personal ones. A converted skill keeps its name unless the name breaks this rule.
+4. **Write the contract** in `.agents/skill-sources/<skill>/contract.md`: outcome, when to use it and when not, what must hold, the check, and required text. When you change a skill, change the contract first.
+5. **Test the commands.** Run each command of the skill once, or mark it "not run". Put a fixed series of commands into a script in `scripts/`, and run the script.
+6. **Write one version per variant.** `.agents/agent-docs.json` lists them under `variants`. For each one:
+   - Read `.agents/format/<variant>/guide.md` and the template `SKILL.md` next to it.
+   - Write `.agents/skill-sources/<skill>/<variant>.md`, following the guide also where you would prefer something else for yourself.
+   - If this model should not run the skill, write no version. Put the line ``No version for `variant`: reason`` in the contract, with the variant's name.
+7. **Generate and check.** For a converted skill, do the section below first. Run `python3 .agents/tools/sync.py`, then `python3 .agents/tools/check.py`. Fix each error in the sources and run both again. If the same error is still there after three different fixes, stop and report it.
+8. **Try it once** on a real case, if there is one that is safe to run now.
+
+## Converting an existing skill
+
+Behaviour, limits, scripts and references carry over. `sync.py` does not overwrite a file it did not write, so the old folder has to go before step 7:
+
+1. After step 6, copy the old scripts and references into the source folder. Only `scripts/`, `references/` and `assets/` reach the hosts, so other files go into one of them.
+2. Compare the old text with the contract and the versions, line by line. Add what is missing.
+3. Check that the old folder is committed: `git status --short --ignored OLD_FOLDER` prints nothing, and `git ls-files OLD_FOLDER` lists its files. If one of the two is not so, ask the user before the next step. If the user says no, remove the new sources, keep the old skill and say so in the report.
+4. Delete the old folder. Go on with step 7, and compare the generated skill with the old text in git.
+
+## Report
+
+- The skill's name and purpose, or the smaller form you made and why.
+- The versions written, and variants without a version.
+- What ran, with its result, and what is marked "not run".
+- Whether the skill was tried, and with which models it was not.

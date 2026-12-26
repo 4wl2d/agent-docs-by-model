@@ -1,0 +1,124 @@
+{
+  "checked": "2026-12-26",
+  "read_me": "The first variant with a matching pattern wins. fit: tuned = written for this model; shared = a different model that reads the same text well, see why; family = another version nobody has checked, placed by name. label is what a model sees when it picks its version.",
+  "variants": {
+    "claude-opus": {
+      "label": "Claude Opus (claude-opus-*)",
+      "level": "frontier", "explicitness": 1, "local": false,
+      "models": [
+        {"pattern": "^claude-opus-5-6", "fit": "tuned"},
+        {"pattern": "^claude-opus-5-5", "fit": "shared", "why": "The vendor's advice for 5.6 is to keep prompts that work on 5.5 and add single lines where behaviour differs. The text has the two lines that 5.5 needs: name the early stops to avoid, and look before starting loosely specified work. We expect them to do no harm to 5.6 (inference)."},
+        {"pattern": "^claude-opus-", "fit": "family"}
+      ]
+    },
+    "claude-fable": {
+      "label": "Claude Fable and Mythos (claude-fable-*, claude-mythos-*)",
+      "level": "frontier", "explicitness": 1, "local": false,
+      "models": [
+        {"pattern": "^claude-fable-5-2", "fit": "tuned"},
+        {"pattern": "^claude-mythos-5-2", "fit": "shared", "why": "The vendor publishes one prompting page for Fable 5.2 and Mythos 5.2 together."},
+        {"pattern": "^claude-(fable|mythos)-", "fit": "family"}
+      ]
+    },
+    "gpt-astra": {
+      "label": "GPT Astra (gpt-*-astra)",
+      "level": "frontier", "explicitness": 1, "local": false,
+      "models": [
+        {"pattern": "^gpt-6\\.3-astra", "fit": "tuned"},
+        {"pattern": "^gpt-6\\.2-astra", "fit": "shared", "why": "Same tier (inference: no source compares the two as readers). The vendor's guide for 6.2 covers Astra and Sol together, and Codex gives those two the same system prompt, which speaks for sharing with gpt-sol; the tier decided. 6.2 is told by Codex to skip new tests unless asked, so the text says when a test is required. 6.3 pushes past blockers more often, so the text names the stops."},
+        {"pattern": "^gpt-[\\d.]+-astra", "fit": "family"}
+      ]
+    },
+    "claude-sonnet": {
+      "label": "Claude Sonnet (claude-sonnet-*)",
+      "level": "standard", "explicitness": 2, "local": false,
+      "models": [
+        {"pattern": "^claude-sonnet-5-6", "fit": "tuned"},
+        {"pattern": "^claude-sonnet-", "fit": "family"}
+      ]
+    },
+    "gpt-sol": {
+      "label": "GPT Sol and Terra (gpt-*-sol, gpt-*-terra)",
+      "level": "standard", "explicitness": 2, "local": false,
+      "models": [
+        {"pattern": "^gpt-6\\.2-sol", "fit": "tuned"},
+        {"pattern": "^gpt-6\\.1-terra", "fit": "shared", "why": "Terra goes ahead unless a text explicitly requires approval, and Sol needs the same explicit approvals. Terra is weaker on long engineering work, which this text answers by keeping each job small and checkable."},
+        {"pattern": "^gpt-5\\.6-(sol|terra)", "fit": "shared", "why": "Codex moved most accounts from 5.6 Sol to 6.2 Sol and from 5.6 Terra to 6.1 Terra on 2026-12-23, so the successor's text is the one that will be read."},
+        {"pattern": "^gpt-[\\d.]+-(sol|terra)", "fit": "family"},
+        {"pattern": "^gpt-5(?!.*(mini|nano|luna))", "fit": "family"}
+      ]
+    },
+    "grok": {
+      "label": "Grok (grok-*)",
+      "level": "standard", "explicitness": 2, "local": false,
+      "models": [
+        {"pattern": "^grok-4\\.7", "fit": "tuned"},
+        {"pattern": "^grok-4\\.6", "fit": "shared", "why": "Same host and the same loading rules. The vendor's skills describe one stopping failure (describing an action and ending the turn) without naming a version. The text gives the check command and its pass condition, because 4.6 may need both spelled out (inference)."},
+        {"pattern": "^grok-", "fit": "family"}
+      ]
+    },
+    "kimi": {
+      "label": "Kimi (k3, k3.*, kimi-*)",
+      "level": "standard", "explicitness": 2, "local": false,
+      "models": [
+        {"pattern": "^k3(-256k)?$", "fit": "tuned"},
+        {"pattern": "^kimi-for-coding$", "fit": "shared", "why": "The id is an alias that the vendor repoints (K2.8 Preview since 2026-09-11), so no text can be tuned to it. It runs in the same host as K3 and, as far as published, with the same base prompt."},
+        {"pattern": "^(?!.*(flash|k?3\\.1-pro))(k\\d|kimi)", "fit": "family"}
+      ]
+    },
+    "claude-haiku": {
+      "label": "Claude Haiku (claude-haiku-*)",
+      "level": "light", "explicitness": 3, "local": false,
+      "models": [
+        {"pattern": "^claude-haiku-5-5", "fit": "tuned"},
+        {"pattern": "^claude-haiku-", "fit": "family"}
+      ]
+    },
+    "gpt-luna": {
+      "label": "GPT Luna (gpt-*-luna)",
+      "level": "light", "explicitness": 3, "local": false,
+      "models": [
+        {"pattern": "^gpt-6-luna", "fit": "tuned"},
+        {"pattern": "^gpt-[\\d.]+-(luna|mini|nano)", "fit": "family"}
+      ]
+    },
+    "local-small": {
+      "label": "local models up to about 14B parameters",
+      "level": "local", "explicitness": 5, "local": true,
+      "models": [
+        {"pattern": "(^|[-:_])e?(0\\.\\d+|([1-9]|1[0-4])(\\.\\d+)?)b($|[-:_])", "fit": "family"}
+      ]
+    },
+    "local-medium": {
+      "label": "local models of about 15B to 80B parameters (Muse Glimmer, Qwen 27B)",
+      "level": "local", "explicitness": 4, "local": true,
+      "models": [
+        {"pattern": "^muse-glimmer-1\\.5", "fit": "tuned"},
+        {"pattern": "^qwen3\\.8-27b", "fit": "shared", "why": "Same size class. The studies on rule count and step count tested other open models of about this size, neither of these two, so equal limits are an inference. Their template traps differ, and the text avoids the traps of both."},
+        {"pattern": "^muse-glimmer", "fit": "family"},
+        {"pattern": "(^|[-:_])(1[5-9]|[2-7]\\d|80)(\\.\\d+)?b($|[-:_])", "fit": "family"}
+      ]
+    },
+    "hosted-light": {
+      "label": "small hosted models (flash, mini, nano, lite)",
+      "level": "light", "explicitness": 3, "local": false,
+      "models": [
+        {"pattern": "(^|-)(flash|mini|nano|lite|small|air|instant)($|-)", "fit": "family"}
+      ]
+    },
+    "hosted-frontier": {
+      "label": "the strongest model of a vendor that has no variant here",
+      "level": "frontier", "explicitness": 1, "local": false,
+      "models": [
+        {"pattern": "^(kimi-)?k3\\.1-pro", "fit": "family"}
+      ]
+    },
+    "hosted-standard": {
+      "label": "any other hosted model",
+      "level": "standard", "explicitness": 2, "local": false,
+      "models": [
+        {"pattern": ".", "fit": "family"}
+      ]
+    }
+  }
+}

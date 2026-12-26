@@ -1,0 +1,52 @@
+---
+name: write-agent-skill
+description: "Write or convert a skill with a version per model. Use when a repeated procedure should become a skill, or an existing skill has to change or work for more models."
+---
+
+# Write agent skill
+
+**Result:** `.agents/skill-sources/<skill>/` holds a `contract.md` and a version for each model used in the project, and the host folders are generated from it. If a skill is not justified, the smaller thing that fits exists instead.
+**Proof:** `python3 .agents/tools/check.py` ends with `0 error(s)`, and the skill was used once on a real case or the report says that it was not tried.
+
+End the turn when the proof holds and the report is written, or when only a question to the user is left. If two different fixes for the same error fail, finish the rest and end with the error in the report.
+
+A single rule or command is a line in `AGENTS.md`; use `write-agent-docs`.
+
+## Limits
+
+- Every version reaches the outcome of the contract with the same limits and facts. Versions differ only in order, detail, tone and length.
+- The name is a verb and an object, unique among project and personal skills.
+- `sync.py` writes the folders listed under `generated` in `.agents/agent-docs.json`. Change the sources, not those folders.
+- If a write is refused, ask for approval to run that step outside the sandbox. Do not write the files somewhere else.
+- Do not run a slow, paid or destructive command only to check it.
+
+## Steps
+
+Do each step first and describe it afterwards.
+
+1. Open `.agents/agent-docs.json`.
+   - It exists: it lists the variants to write.
+   - It is missing: from a checkout of `https://github.com/4wl2d/agent-docs-by-model`, called `REPO`, run `python3 REPO/tools/agent_docs.py install --project PATH`.
+   - The install prints `no recent sessions to choose from`: run it again with `--variant HOST=VARIANT` for your model and for each other model the user names. `python3 REPO/tools/agent_docs.py which` prints your host and variant, and `which --model ID` the variant of another model.
+   - The install wrote files: fill the slots in `AGENTS.md` and `.agents/models/` with `write-agent-docs`, because `check.py` counts empty slots as errors.
+   - The user wants only the skill, without an install: use `REPO/format/` and `REPO/variants/` in place of `.agents/format/`, leave out steps 6 and 7, and finish with the report.
+2. Read `.agents/format/skills.md` and decide. A skill is justified if the task comes back, there is a source for the procedure, and the result can be checked.
+   - All three hold: go on.
+   - One is missing for a new skill: say which smaller form from that page fits, make that, and finish with the report.
+   - One is missing for a skill that already exists: go on, and say so in the report.
+3. Write or change `contract.md` before any version. A skill that already exists keeps its name. Take over its behaviour and limits, and copy its scripts and references into the source folder. Only `scripts/`, `references/` and `assets/` reach the hosts, so other files go into one of them.
+4. For each variant, read `.agents/format/<variant>/guide.md` and the `SKILL.md` template next to it, then write `<variant>.md`. Write for that model, because what helps you may be wrong for it. A model that should not run the skill gets a line ``No version for `variant`: reason`` in the contract.
+5. Run each command in the skill once, or mark it "not run" with the reason. Put a fixed series of commands into a script in `scripts/` and run the script.
+6. Only if the skill had a folder of its own before you wrote the sources, and that folder is not listed under `generated`: compare the old folder with the sources, point by point. Then delete the old folder, because the generated one takes its place and `sync.py` does not overwrite a file it did not write.
+   - `git ls-files FOLDER` lists its files and `git status --short --ignored FOLDER` prints nothing: delete it.
+   - The project is in git, but this folder is not committed as it stands: copy it to `.agents/before-agent-docs/`, then delete it.
+   - The project is not in git: keep the folder and ask the user.
+7. Run `python3 .agents/tools/sync.py`, then `python3 .agents/tools/check.py`.
+   - `0 error(s)`: go on.
+   - `already exists`: an old copy is still there; go back to step 6 for it.
+   - Other errors: fix the sources they name and run both again.
+8. Use the skill once on a real case. If there is none, or it would change something that needs approval, say in the report that it was not tried.
+
+## Report
+
+The skill's name and purpose, the versions written, what ran with the last line of `check.py`, copies made in step 6, and what was not tried and with which models.

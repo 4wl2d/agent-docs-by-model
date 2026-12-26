@@ -1,0 +1,434 @@
+"""Damaged, linked, encoded and unusual input: nothing a person wrote may be lost."""
+import json
+import os
+import shutil
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+REPO = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(REPO / "tools")]
+import check  # noqa: E402
+import install  # noqa: E402
+import registry  # noqa: E402
+import scan  # noqa: E402
+import stores  # noqa: E402
+import sync  # noqa: E402
+import test_scan  # noqa: E402
+import test_tools  # noqa: E402
+
+GIT = ("-c", "user.name=t", "-c", "user.email=t@example.com")
+
+
+def git(folder, *args):
+    return subprocess.run(["git", "-C", str(folder), *GIT, *args], check=True, capture_output=True, text=True).stdout
+
+
+class TextIsKept(test_tools.Project):
+    def agents(self, text):
+        (self.root / "AGENTS.md").write_text(text)
+
+    def test_stray_markers(self):
+        rule = "- Never drop table users."
+        for name, text in (("begin only", f"# App\n{sync.BEGIN}\n{rule}\n"), ("end only", f"# App\n{sync.END}\n{rule}\n"),
+                           ("end first", f"# App\n{sync.END}\n{rule}\n{sync.BEGIN}\n"),
+                           ("in a rule", f"# App\n- Keep `{sync.BEGIN}` as it is.\n{rule}\n")):
+            with self.subTest(name):
+                self.agents(text)
+                self.install({"codex": ["gpt-astra"]})
+                sync.sync(self.root)
+                self.assertIn(rule, self.read("AGENTS.md"))
+                self.assertEqual(any("marker" in e for e in self.errors()), name != "in a rule")
+                install.uninstall(self.root)
+                self.assertEqual(self.read("AGENTS.md").split(), text.split())
+
+    def test_line_ends_and_encoding(self):
+        (self.root / "AGENTS.md").write_bytes("# App\r\n\r\nUse tabs – always.\r\n".encode())
+        (self.root / "CLAUDE.md").write_bytes(b"Claude line.\r\n")
+        before = (self.root / "AGENTS.md").read_bytes()
+        self.install({"claude-code": ["claude-opus"]})
+        after = (self.root / "AGENTS.md").read_bytes()
+        self.assertTrue(after.startswith(before))
+        self.assertEqual(after.count(b"\n"), after.count(b"\r\n"))
+        self.assertFalse(any("AGENTS.md: is out of date" in e for e in self.errors()))
+        install.uninstall(self.root)
+        self.assertEqual((self.root / "AGENTS.md").read_bytes(), before)
+
+    def test_file_that_is_not_utf8_stops_before_the_first_write(self):
+        (self.root / "AGENTS.md").write_bytes(b"# Caf\xe9\n")
+        with self.assertRaises(SystemExit) as stopped:
+            install.install(self.root, {"codex": ["gpt-astra"]})
+        self.assertIn("not UTF-8", str(stopped.exception))
+        self.assertFalse((self.root / ".agents").exists())
+
+    def test_check_names_a_file_that_is_not_utf8(self):
+        self.install({"codex": ["gpt-astra"]})
+        (self.root / "AGENTS.md").write_bytes(b"# Caf\xe9\n")
+        self.assertIn("not UTF-8", self.errors()[-1])
+
+    def test_checkout_with_converted_line_ends_is_no_edit(self):
+        self.install({"codex": ["gpt-astra"], "claude-code": ["claude-opus"]})
+        test_tools.fill(self.root)
+        for path in self.root.rglob("*.md"):
+            path.write_bytes(path.read_bytes().replace(b"\n", b"\r\n"))
+        self.assertEqual(self.errors(), [])
+        self.assertEqual(sync.sync(self.root), ([], []))
+
+    def test_uninstall_leaves_edited_files_and_the_import(self):
+        (self.root / "CLAUDE.md").write_text("- Use plan mode.\n")
+        self.agents("# App\n\n- Ask before deploying.\n")
+        self.install({"claude-code": ["claude-opus"]})
+        edited = [".agents/format/docs.md", ".claude/skills/write-agent-docs/SKILL.md", ".agents/models/claude-opus.md"]
+        for name in edited:
+            (self.root / name).write_text(self.read(name) + "mine\n")
+        _, left = install.uninstall(self.root)
+        self.assertEqual(sorted(n for n in left if not n.startswith("CLAUDE.md")), sorted(edited))
+        self.assertEqual(self.read("CLAUDE.md"), "@AGENTS.md\n\n- Use plan mode.\n")
+
+    def test_uninstall_removes_an_untouched_template(self):
+        before = self.tree()
+        self.install({"codex": ["gpt-astra"], "claude-code": ["claude-opus"]})
+        install.uninstall(self.root)
+        self.assertEqual(self.tree(), before)
+
+    def test_removed_source_keeps_an_edited_generated_file(self):
+        self.install({"codex": ["gpt-astra"]})
+        test_tools.InstallTest.own_skill(self)
+        sync.sync(self.root)
+        made = self.root / ".agents/skills/tag-release/SKILL.md"
+        made.write_text("edited\n")
+        shutil.rmtree(self.root / ".agents/skill-sources/tag-release")
+        sync.sync(self.root)
+        self.assertEqual(made.read_text(), "edited\n")
+        self.assertFalse((made.parent / "scripts").exists())
+
+    def test_uncommitted_docs_are_copied_first(self):
+        self.agents("# App\n")
+        git(self.root, "add", "AGENTS.md")
+        git(self.root, "commit", "-q", "-m", "start")
+        self.assertEqual(install.save_copies(self.root), "")
+        self.agents("# App\n\nNot committed.\n")
+        folder = install.save_copies(self.root)
+        self.addCleanup(shutil.rmtree, folder)
+        self.assertEqual((Path(folder) / "AGENTS.md").read_text(), "# App\n\nNot committed.\n")
+
+
+class Links(test_tools.Project):
+    def test_two_hosts_that_share_one_real_folder_get_a_router(self):
+        (self.root / ".agents/skills").mkdir(parents=True)
+        (self.root / ".claude").mkdir()
+        (self.root / ".claude/skills").symlink_to("../.agents/skills")
+        self.install({"claude-code": ["claude-sonnet"], "codex": ["gpt-astra"]})
+        test_tools.fill(self.root)
+        self.assertEqual(self.errors(), [])
+        router = self.read(".claude/skills/write-agent-docs/SKILL.md")
+        self.assertIn("versions/claude-sonnet.md", router)
+        self.assertIn("versions/gpt-astra.md", router)
+        install.uninstall(self.root)
+        self.assertTrue((self.root / ".claude/skills").is_symlink())
+        self.assertFalse((self.root / ".agents/agent-docs.json").exists())
+
+    def test_linking_the_folders_after_an_install_deletes_nothing(self):
+        hosts = {"claude-code": ["claude-opus"], "codex": ["gpt-astra"]}
+        self.install(hosts)
+        shutil.rmtree(self.root / ".claude/skills")
+        (self.root / ".claude/skills").symlink_to("../.agents/skills")
+        self.install(hosts)
+        test_tools.fill(self.root)
+        self.assertEqual(self.errors(), [])
+
+    def test_one_linked_skill_blocks_only_itself(self):
+        self.install({"claude-code": ["claude-opus"], "codex": ["gpt-astra"]})
+        link = self.root / ".claude/skills/tag-release"
+        link.symlink_to("../../.agents/skills/tag-release")
+        test_tools.InstallTest.own_skill(self)
+        source = self.root / ".agents/skill-sources/tag-release"
+        (source / "claude-opus.md").write_text((source / "gpt-astra.md").read_text())
+        _, problems = sync.sync(self.root)
+        self.assertEqual(len(problems), 1)
+        self.assertIn(".claude/skills/tag-release is a link", problems[0])
+        self.assertTrue((self.root / ".agents/skills/tag-release/SKILL.md").is_file())
+        link.unlink()
+        self.assertEqual(sync.sync(self.root)[1], [])
+        self.assertFalse(link.is_symlink())
+
+    def test_folder_outside_the_project_is_not_written(self):
+        away = self.root.parent / "shared"
+        away.mkdir()
+        (self.root / ".claude").mkdir()
+        (self.root / ".claude/skills").symlink_to(away)
+        _, _, problems = install.install(self.root, {"claude-code": ["claude-opus"], "codex": ["gpt-astra"]})
+        self.assertIn("out of this project", problems[0])
+        self.assertEqual(list(away.iterdir()), [])
+        self.assertTrue((self.root / ".agents/skills/write-agent-docs/SKILL.md").is_file())
+
+    def test_claude_file_that_links_to_another_doc(self):
+        (self.root / "docs").mkdir()
+        (self.root / "docs/claude.md").write_text("Claude rules.\n")
+        (self.root / "CLAUDE.md").symlink_to("docs/claude.md")
+        self.install({"claude-code": ["claude-opus"]})
+        self.assertTrue((self.root / "CLAUDE.md").is_symlink())
+        self.assertIn("@AGENTS.md", self.read("docs/claude.md"))
+        self.assertIn("Claude rules.", self.read("docs/claude.md"))
+
+
+class Manifest(test_tools.Project):
+    def change(self, edit):
+        path = self.root / ".agents/agent-docs.json"
+        config = json.loads(path.read_text())
+        edit(config)
+        path.write_text(json.dumps(config))
+
+    def test_names_that_no_longer_exist(self):
+        self.install({"codex": ["gpt-astra"]})
+        self.change(lambda c: c["hosts"].update({"codex": ["gpt-old", "gpt-astra"], "oldhost": ["gpt-astra"]}))
+        _, _, problems = install.install(self.root, {"codex": ["gpt-astra"]})
+        self.assertEqual(len(problems), 2)
+        self.assertEqual(json.loads(self.read(".agents/agent-docs.json"))["hosts"], {"codex": ["gpt-astra"]})
+
+    def test_damaged_manifest_is_named_and_kept(self):
+        self.install({"codex": ["gpt-astra"]})
+        path = self.root / ".agents/agent-docs.json"
+        path.write_text("<<<<<<< HEAD\n" + path.read_text())
+        found = install.plan({"path": str(self.root), "kind": "repo", "models": []})
+        self.assertIn("is damaged", found["damaged"])
+        self.assertIn("is damaged", self.errors()[0])
+        with self.assertRaises(SystemExit):
+            install.install(self.root, {"codex": ["gpt-astra"]})
+        self.assertTrue(path.read_text().startswith("<<<<<<<"))
+
+    def test_missing_notes_are_reported_for_every_host(self):
+        self.install({"grok": ["grok"], "kimi": ["kimi"]})
+        test_tools.fill(self.root)
+        (self.root / ".agents/models/grok.md").unlink()
+        self.assertTrue(any(".agents/models/grok.md: missing" in e for e in self.errors()))
+
+    def test_user_install_can_be_checked(self):
+        self.install({"codex": ["gpt-astra"]}, user=True)
+        self.assertEqual(self.errors(), [])
+        run = subprocess.run([sys.executable, str(self.root / ".agents/tools/notes.py"), "--model", "gpt-6.3-astra"],
+                             capture_output=True, text=True)
+        self.assertIn("only --name works", run.stderr)
+
+
+class Wording(test_tools.Project):
+    def warnings(self, core):
+        (self.root / "AGENTS.md").write_text(core)
+        sync.sync(self.root)
+        return check.check_project(self.root).warnings
+
+    def test_no_false_command_warnings_in_any_template(self):
+        self.install({host: list(registry.VARIANTS) for host in sync.HOSTS})
+        test_tools.fill(self.root)
+        found = self.warnings("# App\n\n## Commands\n\n- Test: `make test`\n\n## Done\n\n- Tests pass.\n")
+        self.assertEqual([w for w in found if "names the command" in w], [])
+
+    def test_output_is_not_a_command(self):
+        self.install({"codex": ["gpt-astra"]})
+        test_tools.fill(self.root)
+        notes = self.root / ".agents/models/gpt-astra.md"
+        notes.write_text("## Check\n\nRun `make test`. It passes when the last line says `all tests passed`.\nThen run `make lint all`.\n")
+        found = self.warnings("# App\n\n## Commands\n\n- Test: `make test`\n\n## Done\n\n- Tests pass.\n")
+        self.assertEqual([w.split("'")[1] for w in found if "names the command" in w], ["make lint"])
+
+    def test_empty_sections_persona_and_repeats(self):
+        self.install({"claude-code": ["claude-opus"]})
+        test_tools.fill(self.root)
+        line = "- Ask before running `make deploy`, because it changes what customers see."
+        (self.root / "CLAUDE.md").write_text(self.read("CLAUDE.md") + line + "\n")
+        found = self.warnings(f"# App\n\nYou are a senior engineer.\n\n## Ask first\n\n{line}\n\n## Rules\n\n## Commands\n\n## Done\n\n- Tests pass.\n")
+        for text in ("'Rules' is empty", "persona", "1 line(s) are also in AGENTS.md"):
+            with self.subTest(text):
+                self.assertTrue(any(text in w for w in found), found)
+        self.assertTrue(any("'## Commands' is empty" in e for e in self.errors()))
+
+    def test_rules_and_notes_are_counted_together(self):
+        self.install({"codex": ["gpt-astra"]})
+        test_tools.fill(self.root)
+        notes = self.root / ".agents/models/gpt-astra.md"
+        notes.write_text("## Notes\n\n" + "- one\n" * 20)
+        core = "# App\n\n## Rules\n\n" + "- rule\n" * 18 + "\n## Commands\n\n- `make`\n\n## Done\n\n- Done.\n"
+        self.assertTrue(any("38 rules at once" in w for w in self.warnings(core)))
+
+    def test_ignored_files(self):
+        (self.root / ".gitignore").write_text(".claude/\n")
+        self.install({"claude-code": ["claude-opus"]})
+        test_tools.fill(self.root)
+        self.assertTrue(any(w.startswith(".claude/skills: ignored by git") for w in check.check_project(self.root).warnings))
+
+    def test_frontmatter(self):
+        self.install({"codex": ["gpt-astra", "gpt-luna"]})
+        test_tools.fill(self.root)
+        source = self.root / ".agents/skill-sources/tag-release"
+        source.mkdir()
+        (source / "contract.md").write_text("# Contract\n")
+
+        def versions(head, other=None):
+            for name, text in (("gpt-astra", head), ("gpt-luna", other or head)):
+                (source / f"{name}.md").write_text(f"---\nname: tag-release\n{text}\n---\n\nRun it.\n")
+            sync.sync(self.root)
+            return self.read(".agents/skills/tag-release/SKILL.md"), check.check_project(self.root)
+
+        router, report = versions('description: "Tag it. Use when the user says \\"ship it\\""\ndisable-model-invocation: true')
+        self.assertIn('description: "Tag it. Use when the user says \\"ship it\\""\ndisable-model-invocation: true\n---', router)
+        self.assertEqual(report.errors, [])
+        self.assertTrue(any("does not name the skill `tag-release`" in w for w in report.warnings))
+        _, report = versions('description: "Tag it."\ndisable-model-invocation: true', 'description: "Tag it."')
+        self.assertTrue(any("differ in frontmatter" in e for e in report.errors))
+        _, report = versions("description: >-\n  Tag it.")
+        self.assertTrue(any("on one line in quotes" in e for e in report.errors))
+
+
+class CommandLine(test_tools.CommandLineTest):
+    """Only the cases below; the inherited ones run in test_tools."""
+
+    def test_scope(self):
+        self.assertEqual(self.run_tool("install", "--variant", "codex=gpt-astra")[0], 0)
+        (self.root / "pkg").mkdir()
+        for command in ("check", "plan"):
+            self.assertIn(str(self.root), self.run_tool(command, "--project", str(self.root / "pkg"))[1])
+        for command in ("check", "uninstall", "install"):
+            code, _, err = self.run_tool(command, "--all")
+            self.assertEqual(code, 1)
+            self.assertIn("named projects", err)
+        for command in ("plan", "install"):
+            code, out, err = self.run_tool(command, "--project", str(self.root / "nothing"))
+            self.assertEqual(code, 1)
+            self.assertIn("does not exist", out + err)
+        self.assertIn("No git repository was used", self.run_tool("plan", "--all")[1])
+
+    def test_one_refused_project_stops_all_of_them(self):
+        good, bad = stores.repo(self.root.parent / "good"), stores.repo(self.root.parent / "bad")
+        (bad / "CLAUDE.md").write_text("# Bad\n")
+        (bad / "AGENTS.md").symlink_to("CLAUDE.md")
+        code, _, err = self.run_tool("install", "--project", str(good), "--project", str(bad), "--variant", "codex=gpt-astra")
+        self.assertEqual(code, 1)
+        self.assertIn("nothing was installed", err)
+        self.assertFalse((good / ".agents").exists())
+
+    def test_project_without_sessions_is_offered_the_main_models(self):
+        stores.build(self.root.parent, stores.repo(self.root.parent / "busy"), stores.repo(self.root.parent / "other"))
+        out = self.run_tool("plan")[1]
+        self.assertIn("--variant claude-code=claude-opus", out)
+        self.assertIn("--variant codex=gpt-astra", out)
+
+    def test_model_without_notes_uses_its_hosts_notes(self):
+        self.install({"claude-code": ["claude-opus", "claude-haiku"], "kimi": ["kimi", "hosted-light"]})
+        tool, env = self.root / ".agents/tools/notes.py", {"CLAUDE_CODE_SESSION_ID": "unknown"}
+        self.assertEqual(self.run_tool("--name", "--model", "claude-sonnet-5-6", script=tool, env=env)[1], "claude-opus\n")
+        for event in ('{"model":"claude-sonnet-5-6"}', '["x"]', '{"model": 5}', "no json"):
+            self.assertEqual(self.run_tool("--hook", script=tool, stdin=event)[:2], (0, ""))
+
+
+for _name in [n for n in dir(test_tools.CommandLineTest) if n.startswith("test_") and n not in vars(CommandLine)]:
+    setattr(CommandLine, _name, None)
+
+
+class OddStores(unittest.TestCase):
+    setUp = test_scan.ScanTest.setUp
+    rows = test_scan.ScanTest.rows
+
+    def test_one_damaged_record_hides_nothing_else(self):
+        claude = self.home / ".claude/projects/app"
+        (claude / "gone.jsonl").symlink_to("nowhere.jsonl")
+        with (claude / "c1.jsonl").open("a") as log:
+            log.write('{"type":"assistant","message":"hi"}\n')
+        db = sqlite3.connect(self.home / ".codex/state_5.sqlite")
+        db.execute("insert into threads values ('t9', null, 5, ?, 'cli', 'user', '', null, 3)", (int(stores.NOW),))
+        db.commit()
+        db.close()
+        (self.home / ".grok/sessions/app/g2").mkdir()
+        (self.home / ".grok/sessions/app/g2/summary.json").write_text(json.dumps({"info": "x", "last_active_at": stores.iso()}))
+        report = scan.scan()
+        self.assertEqual({e["status"] for e in report["hosts"].values()}, {"ok"})
+        self.assertIn(("claude-code", "claude-opus-5-6"), self.rows(report, self.app))
+        self.assertIn(("grok", "grok-4.7"), self.rows(report, self.app))
+        for host in ("claude-code", "grok"):
+            self.assertIn("1 records could not be read", report["hosts"][host]["note"])
+
+    def test_error_notes_hold_no_stored_text(self):
+        db = sqlite3.connect(self.home / ".kent/db/main.sqlite3")
+        db.execute("update sessions set locked_json = cast(? as text) where id = 'e1'",
+                   (b'{"model":"gpt-6.3-astra","key":"' + stores.SECRET.encode() + b' \xe9"}',))
+        db.commit()
+        db.close()
+        (self.home / ".hermes/state.db").write_bytes(b"SQLite format 3\0" + stores.SECRET.encode() * 200)
+        report = json.dumps(scan.scan())
+        self.assertNotIn(stores.SECRET, report)
+        self.assertIn("could not be read", report)
+
+    def test_reading_changes_nothing_in_the_stores(self):
+        for store in (self.home / ".hermes/state.db", self.home / ".codex/state_5.sqlite"):
+            db = sqlite3.connect(store)
+            db.execute("pragma journal_mode=wal")
+            db.close()
+
+        def listing():
+            return {p.relative_to(self.home).as_posix(): (p.read_bytes(), p.stat().st_mtime_ns)
+                    for p in self.home.rglob("*") if p.is_file()}
+        before = listing()
+        self.assertEqual(scan.scan()["hosts"]["hermes"]["status"], "ok")
+        self.assertEqual(listing(), before)
+
+    def test_newest_rows_of_a_live_store_are_seen(self):
+        db = sqlite3.connect(self.home / ".hermes/state.db")
+        self.addCleanup(db.close)
+        db.execute("pragma journal_mode=wal")
+        db.execute("insert into sessions values ('h9', 'grok-4.7', ?, null, ?, ?, null)", (str(self.app), stores.NOW, stores.NOW))
+        db.commit()
+        self.assertIn(("hermes", "grok-4.7"), self.rows(scan.scan(), self.app))
+
+    def test_folder_that_may_not_be_entered(self):
+        locked = self.home / "locked"
+        (locked / "inner").mkdir(parents=True)
+        locked.chmod(0o000)
+        self.addCleanup(locked.chmod, 0o755)
+        stores.write(self.home / ".claude/projects/x/c8.jsonl", [stores.claude_line("claude-opus-5-6", locked / "inner")])
+        self.assertIn(("claude-code", "claude-opus-5-6"), self.rows(scan.scan(), self.app))
+
+    def test_folders_of_another_system_are_not_this_project(self):
+        stores.write(self.home / ".claude/projects/x/c9.jsonl", [stores.claude_line("claude-fable-5-2", "C:\\Users\\x\\shop")])
+        here = os.getcwd()
+        os.chdir(self.app)
+        self.addCleanup(os.chdir, here)
+        self.assertNotIn(("claude-code", "claude-fable-5-2"), self.rows(scan.scan(), self.app))
+
+    def test_bare_repositories(self):
+        seed = stores.repo(self.home / "code/seed")
+        git(seed, "symbolic-ref", "HEAD", "refs/heads/main")
+        git(seed, "commit", "-q", "--allow-empty", "-m", "start")
+        box = self.home / "code/box"
+        box.mkdir()
+        subprocess.run(["git", "clone", "-q", "--bare", str(seed), str(box / ".git")], check=True, capture_output=True)
+        projects = scan.Projects()
+        self.assertEqual(projects.resolve(str(box))[1], "folder")
+        self.assertTrue(scan.git_folder(box / ".git"))
+        git(box, "worktree", "add", "-q", str(box / "main"))
+        git(box, "worktree", "add", "-q", str(box / "feature"))
+        projects = scan.Projects()
+        self.assertEqual(projects.resolve(str(box / "feature")), (str(box / "main"), "repo"))
+        self.assertEqual(projects.resolve(str(box)), (str(box / "main"), "repo"))
+        self.assertFalse(scan.git_folder(box / "feature"))
+
+    def test_deleted_worktree_is_found_by_the_remote_alone(self):
+        for path in (self.home / ".claude", self.home / ".kimi-code", self.home / ".cursor", self.home / "Library", self.home / ".hermes"):
+            shutil.rmtree(path)
+        self.assertEqual(self.rows(scan.scan(only=[str(self.other)]), self.other), {("codex", "gpt-6.3-astra"): (1, 0)})
+
+    def test_remote_spellings(self):
+        for url in ("git@example.com:team/app.git", "https://example.com/team/app", "https://u@example.com/team/app/",
+                    "ssh://git@example.com:22/team/app.git/", "ssh://git@example.com/team/app.git"):
+            self.assertEqual(scan._origin_key(url), "example.com/team/app", url)
+
+    def test_own_tmp_folder_is_a_place_for_projects(self):
+        with mock.patch.object(scan, "TEMP_ROOTS", ("/tmp/", "/private/tmp/")):
+            self.assertFalse(scan._temporary(Path("/home/NAME/code/tmp/tool")))
+            self.assertTrue(scan._temporary(Path("/tmp/tool")))
+
+
+if __name__ == "__main__":
+    unittest.main()

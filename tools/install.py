@@ -1,0 +1,254 @@
+"""Choose variants for a project from its usage, and install or remove the format."""
+import json
+import re
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+
+import registry
+import sync
+from sync import digest
+
+REPO = registry.REPO
+URL = "https://github.com/4wl2d/agent-docs-by-model"
+PROJECT_SKILLS = ("write-agent-docs", "write-agent-skill")
+USER_SKILLS = ("roll-out-agent-docs", "write-agent-docs", "write-agent-skill", "add-model-variant")
+TOOLS = ("notes.py", "sync.py", "check.py")
+
+
+def choose(rows: list, latest: str) -> tuple:
+    """(host -> variants by use, skipped rows) from the scan rows of one project.
+
+    A model counts when it led two sessions, ran three subagents, or was used
+    on the latest active day. A host where nothing passes keeps its top model.
+    """
+    def counts(row):
+        return row["sessions"] >= 2 or row["subagent_sessions"] >= 3 or row["last_used"] == latest
+
+    rows = sorted(rows, key=lambda r: (-r["sessions"], -r["subagent_sessions"]))
+    kept = [r for r in rows if counts(r)]
+    kept += [r for i, r in enumerate(rows) if r["host"] not in {k["host"] for k in kept + rows[:i]}]
+    hosts = {}
+    for row in sorted(kept, key=lambda r: (-r["sessions"], -r["subagent_sessions"])):
+        variants = hosts.setdefault(row["host"], [])
+        variant = registry.resolve(row["model"])["variant"]
+        if variant not in variants:
+            variants.append(variant)
+    return hosts, [r for r in rows if r not in kept]
+
+
+def main_models(models: list) -> dict:
+    """host -> variants for a project without sessions: the machine's three most used models."""
+    hosts = {}
+    for row in [m for m in models if m["sessions"]][:3]:
+        for host in row["hosts"]:
+            variants, variant = hosts.setdefault(host, []), registry.resolve(row["model"])["variant"]
+            if variant not in variants:
+                variants.append(variant)
+    return hosts
+
+
+def plan(project: dict) -> dict:
+    """What a rollout would do in one scanned project. Reads only."""
+    root = Path(project["path"])
+    rows = project["models"]
+    latest = max((r["last_used"] for r in rows), default="")
+    hosts, skipped = choose(rows, latest) if rows else ({}, [])
+    files = {}
+    for name in ("AGENTS.md", "CLAUDE.md"):
+        path = root / name
+        files[name] = "link" if path.is_symlink() else "exists" if path.is_file() else "absent"
+    skills = sorted({p.parent for folder in {h["skills"] for h in sync.HOSTS.values()} | {
+        ".codex/skills", ".grok/skills", ".cursor/skills", ".hermes/skills", ".kimi-code/skills"}
+        for p in root.glob(f"{folder}/*/SKILL.md")})
+    manifest, damaged = root / ".agents/agent-docs.json", ""
+    if manifest.is_file():
+        try:
+            generated = {(root / name).resolve() for name in sync.manifest(root).get("generated", {})}
+            skills = [s for s in skills if (s / "SKILL.md").resolve() not in generated]
+        except SystemExit as error:
+            damaged = str(error)
+    skills = [_name(s, root) for s in skills]
+    models = {r["model"]: registry.resolve(r["model"]) for r in rows}
+    return {"path": str(root), "kind": project["kind"], "installed": manifest.is_file(), "damaged": damaged, "hosts": hosts,
+            "models": models, "skipped": [f"{r['model']} in {r['host']}, last used {r['last_used']}" for r in skipped],
+            "unchecked": sorted(m for m in models if not registry.known(m)),
+            "files": files, "own_skills": skills}
+
+
+def _name(folder: Path, root: Path) -> str:
+    """A skill folder's path in the project, with the place it really is in if that differs."""
+    name, real = folder.relative_to(root).as_posix(), folder.resolve()
+    if real == root.resolve() / name:
+        return name
+    inside = root.resolve() in real.parents
+    return f"{name} (link to {real.relative_to(root.resolve()).as_posix() if inside else 'a place outside the project'})"
+
+
+def _commit() -> str:
+    run = subprocess.run(["git", "-C", str(REPO), "rev-parse", "--short", "HEAD"], capture_output=True, text=True)
+    return run.stdout.strip() if run.returncode == 0 else ""
+
+
+def _sources(variants: list, skills: tuple) -> dict:
+    """Files copied from this repository: path under .agents/ -> text."""
+    files = {f"tools/{name}": sync.read(REPO / "tools" / name) for name in TOOLS}
+    for name in ("docs.md", "skills.md"):
+        files[f"format/{name}"] = sync.read(REPO / "format" / name)
+    for variant in variants:
+        for path in sorted((REPO / "variants" / variant).glob("*.md")):
+            files[f"format/{variant}/{path.name}"] = sync.read(path)
+    for skill in skills:
+        folder = REPO / "skills" / skill
+        files[f"skill-sources/{skill}/contract.md"] = sync.read(folder / "contract.md")
+        for variant in variants:
+            if (folder / f"{variant}.md").is_file():
+                files[f"skill-sources/{skill}/{variant}.md"] = sync.read(folder / f"{variant}.md")
+    return files
+
+
+def check_target(root: Path) -> None:
+    """Stop before the first write where one would go to the wrong file or fail half way."""
+    agents, claude = root / "AGENTS.md", root / "CLAUDE.md"
+    if (root / ".agents/agent-docs.json").is_file():
+        sync.manifest(root)
+    for path in (agents, claude):
+        if path.is_file():
+            sync.read(path)
+    if agents.is_symlink() and (not agents.exists() or root.resolve() not in agents.resolve().parents
+                                or agents.resolve() == claude.resolve()):
+        raise SystemExit(f"{agents} is a link to {agents.resolve()}. Turn it round: move the text to a real AGENTS.md "
+                         "and let install write CLAUDE.md, which imports it")
+
+
+def save_copies(root: Path) -> str:
+    """Copy the docs that git does not hold as they are now. Returns the folder, or an empty string."""
+    folder = ""
+    for name in ("AGENTS.md", "CLAUDE.md"):
+        if not (root / name).is_file():
+            continue
+        run = subprocess.run(["git", "-C", str(root), "status", "--short", "--ignored", "--", name], capture_output=True, text=True)
+        if run.returncode or run.stdout.strip():
+            folder = folder or tempfile.mkdtemp(prefix="agent-docs-before-")
+            shutil.copyfile(root / name, Path(folder) / name)
+    return folder
+
+
+def install(root: Path, hosts: dict, user: bool = False) -> tuple:
+    """Install or refresh. Returns (written, kept, problems).
+
+    Files that came from here and are unchanged since are refreshed. Anything
+    else that already exists is kept and reported.
+    """
+    base = root / ".agents"
+    manifest = base / "agent-docs.json"
+    if not user:
+        check_target(root)
+    config = sync.manifest(root) if manifest.is_file() else {}
+    gone = sorted({n for h, v in config.get("hosts", {}).items() for n in ([h] if h not in sync.HOSTS else v)
+                   if n not in sync.HOSTS and n not in registry.VARIANTS})
+    merged = {h: [v for v in old if v in registry.VARIANTS] for h, old in config.get("hosts", {}).items() if h in sync.HOSTS}
+    merged = {h: v for h, v in merged.items() if v}
+    for host, variants in hosts.items():
+        merged[host] = [*variants, *(v for v in merged.get(host, []) if v not in variants)]
+    order = [v for host in merged.values() for v in host]
+    variants = sorted(set(order), key=list(registry.VARIANTS).index)
+    installed, created = config.get("installed", {}), config.get("created", {})
+    written, kept = [], []
+
+    for name, text in _sources(variants, USER_SKILLS if user else PROJECT_SKILLS).items():
+        path = base / name
+        if path.is_file() and sync.read(path) != text and installed.get(name) != digest(path.read_bytes()):
+            kept.append(f".agents/{name}")
+            continue
+        if not path.is_file() or sync.read(path) != text:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            sync.write(path, text)
+            written.append(f".agents/{name}")
+        installed[name] = digest(text)
+
+    if not user:
+        for variant in variants:
+            notes = base / f"models/{variant}.md"
+            if not notes.exists():
+                notes.parent.mkdir(parents=True, exist_ok=True)
+                sync.write(notes, _template(REPO / "variants" / variant / "model-notes.md"))
+                written.append(f".agents/models/{variant}.md")
+                created[f".agents/models/{variant}.md"] = digest(notes.read_bytes())
+        if not (root / "AGENTS.md").exists():
+            text = _template(REPO / "format/AGENTS.template.md").strip() + "\n"
+            sync.write(root / "AGENTS.md", text)
+            written.append("AGENTS.md")
+            created["AGENTS.md"] = digest(text)
+
+    config.update({
+        "source": {"repository": URL, "commit": _commit()},
+        "scope": "user" if user else "project",
+        "hosts": merged,
+        # the most explicit text; between equals, the one without a vendor's corrections
+        "fallback": max(variants, key=lambda v: (registry.VARIANTS[v]["explicitness"], v.startswith("hosted-"))),
+        "variants": {v: registry.project_entry(v) for v in variants},
+        "installed": installed,
+        "created": created,
+        "generated": config.get("generated", {}),
+    })
+    manifest.parent.mkdir(parents=True, exist_ok=True)
+    sync.write(manifest, json.dumps(config, indent=2, ensure_ascii=False) + "\n")
+    changed, problems = sync.sync(root)
+    problems += [f"'{name}' is not in this repository any more; its files stay, and nothing is generated for it" for name in gone]
+    return list(dict.fromkeys(written + changed)), kept, problems
+
+
+def _template(path: Path) -> str:
+    """A template without the note that explains it to the author."""
+    return re.sub(r"\A> Template\..*?\n\n", "", sync.read(path), flags=re.S)
+
+
+def uninstall(root: Path) -> tuple:
+    """Remove what install wrote and nobody changed. Returns (removed, left).
+
+    The project's own skills keep their generated folders: hosts still read them.
+    """
+    base = root / ".agents"
+    config = sync.manifest(root)
+    docs = {name: sync.read(root / name) for name in ("AGENTS.md", "CLAUDE.md")     # read before anything is deleted
+            if (root / name).is_file() and not (root / name).is_symlink()}
+    removed, created = [], config.get("created", {})
+    ours = {n.split("/")[1] for n in config["installed"] if n.startswith("skill-sources/")}
+    slots = {h["notes"] for h in sync.HOSTS.values()}
+    generated = {n: h for n, h in config["generated"].items() if n in slots or n.split("/")[2] in ours}
+    left = [n for n in config["generated"] if n not in generated]
+    owned = {**generated, **{f".agents/{n}": h for n, h in config["installed"].items()},
+             **{n: h for n, h in created.items() if n != "AGENTS.md"}}
+    for name, known in owned.items():
+        path = root / name
+        if not path.is_file():
+            continue
+        if digest(path.read_bytes()) == known:
+            path.unlink()
+            sync._prune(path.parent, root)
+            removed.append(name)
+        else:
+            left.append(name)
+    for name, text in docs.items():
+        if not sync.BLOCK.search(text):
+            continue
+        rest = sync.without_block(text)
+        if name == "AGENTS.md" and digest(rest) == created.get(name):
+            rest = ""
+        # Claude Code reads AGENTS.md by itself only where there is no CLAUDE.md.
+        elif name == "CLAUDE.md" and rest.strip() and (root / "AGENTS.md").is_file() and "@AGENTS.md" not in rest:
+            rest = f"@AGENTS.md\n\n{rest}"
+            left.append("CLAUDE.md: your lines, and an import of AGENTS.md")
+        if rest.strip():
+            sync.write(root / name, rest)
+            removed.append(f"{name} (marked block)")
+        else:
+            (root / name).unlink()
+            removed.append(name)
+    (base / "agent-docs.json").unlink()
+    shutil.rmtree(base / "tools/__pycache__", ignore_errors=True)
+    sync._prune(base / "tools", root)
+    left += [p.relative_to(root).as_posix() for p in sorted(base.rglob("*")) if p.is_file() and p.relative_to(root).as_posix() not in left]
+    return removed, left
