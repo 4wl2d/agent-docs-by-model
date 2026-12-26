@@ -108,21 +108,34 @@ def _words(text: str) -> set:
 
 def _committed(root: Path, name: str) -> str:
     """A file as the last commit holds it, read through a link; "" if git has none."""
-    try:
-        run = subprocess.run(["git", "-C", str(root), "cat-file", "--batch", "--follow-symlinks"], input=f"HEAD:./{name}\n".encode(), capture_output=True)
-    except FileNotFoundError:
-        return ""
-    head, _, body = run.stdout.partition(b"\n")
-    return body[:-1].decode("utf-8", "replace") if re.fullmatch(rb"\w+ blob \d+", head) else ""
+    places, real = [(root, name)], (root / name).resolve()
+    if (root / name).is_symlink() and root.resolve() in real.parents:
+        places.append((real.parent, real.name))     # git does not follow a link into a submodule
+    for folder, file in places:
+        try:
+            run = subprocess.run(["git", "-C", str(folder), "cat-file", "--batch", "--follow-symlinks"], input=f"HEAD:./{file}\n".encode(), capture_output=True)
+        except (FileNotFoundError, NotADirectoryError):
+            return ""
+        head, _, body = run.stdout.partition(b"\n")
+        if re.fullmatch(rb"\w+ blob \d+", head):
+            return sync.clean(body[:-1]).decode("utf-8", "replace")
+    return ""
+
+
+def _one_line(text: str) -> str:
+    """Commands compare without their line breaks."""
+    return " ".join(re.sub(r"\\\n", " ", text).split())
 
 
 def _statements(text: str):
     """(sentence, what has to occur word for word) for each sentence outside headings, and each command in a code block."""
     fence = ""
-    for line in map(str.strip, text.splitlines()):
-        mark = re.match(r"```|~~~", line)
-        if mark and (not fence or mark[0] == fence):
-            fence = "" if fence else mark[0]
+    for line in map(str.strip, re.sub(r"\\\n", " ", text).splitlines()):
+        mark = re.match(r"(`{3,}|~{3,})[^`]*$", line)
+        if mark and not fence:
+            fence = mark[1]
+        elif fence and re.fullmatch(rf"{fence[0]}{{{len(fence)},}}", line):
+            fence = ""
         elif fence:
             command = re.sub(r"^\$ ", "", re.split(r"\s#", line)[0].strip())
             if command and not re.search(r"^#|[│├└]", command):
@@ -140,13 +153,13 @@ def lost_lines(root: Path) -> list:
     """
     files = [root / "AGENTS.md", root / "CLAUDE.md", *check.nested_docs(root)]
     text = "\n".join(sync.without_block(f.read_text(encoding="utf-8", errors="replace")) for f in files if f.is_file())
-    lines = text.splitlines()
+    lines, commands = text.splitlines(), _one_line(text)
     places = [_words(" ".join(lines[i:i + 3])) for i in range(len(lines))]
     lost = {}
     for name in ("AGENTS.md", "CLAUDE.md"):
         for sentence, exact in _statements(sync.without_block(_committed(root, name))):
             words = set() if exact == [sentence] else _words(sentence)
-            if any(e not in text for e in exact) or words and all(len(words & place) * 2 < len(words) for place in places):
+            if any(_one_line(e) not in commands for e in exact) or words and all(len(words & place) * 2 < len(words) for place in places):
                 lost.setdefault(sentence, name)
     return [f"{name}: {sentence}" for sentence, name in lost.items()]
 
@@ -202,9 +215,10 @@ def save_copies(root: Path) -> str:
     for name in ("AGENTS.md", "CLAUDE.md"):
         if not (root / name).is_file():
             continue
-        real = (root / name).resolve()      # git status on a link says nothing about the file behind it
-        inside = real.relative_to(root.resolve()).as_posix() if root.resolve() in real.parents else name
-        run = subprocess.run(["git", "-C", str(root), "status", "--short", "--ignored", "--", inside], capture_output=True, text=True)
+        path, real = root / name, (root / name).resolve()
+        if root.resolve() in real.parents:      # git status on a link says nothing about the file behind it, which can be in a submodule
+            path = real
+        run = subprocess.run(["git", "-C", str(path.parent), "status", "--short", "--ignored", "--", path.name], capture_output=True, text=True)
         if run.returncode or run.stdout.strip():
             folder = folder or tempfile.mkdtemp(prefix="agent-docs-before-")
             shutil.copyfile(root / name, Path(folder) / name)

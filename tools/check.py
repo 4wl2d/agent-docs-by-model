@@ -316,20 +316,37 @@ def check_skills(report: Report, root: Path, config: dict) -> None:
 
 def check_ignored(report: Report, root: Path, config: dict) -> None:
     """Files that git ignores never reach another checkout."""
-    ours = (p for p in sorted((root / ".agents").rglob("*")) if p.is_file() and "__pycache__" not in p.parts)
-    names = ["AGENTS.md", *(p.relative_to(root).as_posix() for p in ours), *config.get("generated", {}), *(["CLAUDE.md"] if "claude-code" in config["hosts"] else [])]
+    names = {"AGENTS.md", ".agents/agent-docs.json", *config.get("generated", {}), *(["CLAUDE.md"] if "claude-code" in config["hosts"] else [])}
+    for folder in ("tools", "format", "models", "skill-sources"):
+        for here, folders, files in os.walk(root / ".agents" / folder):
+            folders[:] = [f for f in folders if f not in SKIP_DIRS and f != "__pycache__" and f[0] != "." and not (Path(here) / f / ".git").exists()]
+            names |= {(Path(here) / f).relative_to(root).as_posix() for f in files if f[0] != "."}
     try:
-        run = subprocess.run(["git", "-C", str(root), "check-ignore", "--", *names], capture_output=True, text=True)
+        run = subprocess.run(["git", "-C", str(root), "check-ignore", "-z", "--stdin"], input="\0".join(sorted(names)).encode(),
+                             capture_output=True, env={**os.environ, "LC_ALL": "C"})
     except FileNotFoundError:
         return
-    folders = sorted({"/".join(name.split("/")[:2]) for name in run.stdout.splitlines()})
-    if folders:
-        report.warn(", ".join(folders), "ignored by git, so other checkouts do not get it; "
-                                        "tell the user, or run sync.py in each checkout if only generated folders are listed")
+    if run.returncode > 1 and b"not a git repository" not in run.stderr:
+        report.warn(".agents", f"git could not say which files it ignores: {run.stderr.decode('utf-8', 'replace').strip()[:150]}")
+    ignored = set(filter(None, run.stdout.decode("utf-8", "replace").split("\0")))
+    found = []
+    for group in sorted({"/".join(n.split("/")[:2]) for n in ignored}):
+        inside = sorted(n for n in names if n == group or n.startswith(f"{group}/"))
+        gone = [n for n in inside if n in ignored]
+        found += [group] if gone == inside else gone if len(gone) < 4 else [*gone[:3], f"{len(gone) - 3} more in {group}"]
+    if found:
+        report.warn(", ".join(found), "ignored by git, so other checkouts do not get it; "
+                                      "tell the user, or run sync.py in each checkout if only generated folders are listed")
 
 
 def check_lost_skills(report: Report, root: Path, config: dict) -> None:
     """A converted skill must not vanish for a host that gets no generated copy."""
+    kept = [f for f in (".agents/skills", *sync.SKILL_FOLDERS) if not sync.written_again(f, config["hosts"])]
+    for link in sorted(p for folder in kept for p in root.glob(f"{folder}/*") if p.is_symlink() and not p.exists()):
+        copies = [n for n in sorted(config.get("generated", {})) if n.endswith(f"/skills/{link.name}/SKILL.md")]
+        if copies:
+            name, target = link.relative_to(root).as_posix(), os.path.relpath(root / copies[0], link.parent)
+            report.error(name, f"is a link that leads nowhere; point it to the generated skill: `ln -sfn {os.path.dirname(target)} {name}`")
     try:
         run = subprocess.run(["git", "-C", str(root), "diff", "HEAD", "--relative", "--no-renames", "--name-only", "--diff-filter=D", "-z"],
                              capture_output=True, text=True)

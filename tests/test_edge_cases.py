@@ -293,6 +293,36 @@ class Wording(test_tools.Project):
         (self.root / ".gitignore").write_text("models/\ntools/\n")
         self.assertTrue(any(w.startswith(".agents/models, .agents/tools: ignored by git") for w in check.check_project(self.root).warnings))
 
+    def ignored(self):
+        return [w for w in check.check_project(self.root).warnings if "ignored by git" in w or "could not say" in w]
+
+    def test_only_files_that_the_format_needs_count_as_ignored(self):
+        self.install({"codex": ["gpt-astra"]})
+        (self.root / ".gitignore").write_text("node_modules/\n.DS_Store\n*.log\n")
+        for name in (".agents/.DS_Store", ".agents/skills/pdf-tools/node_modules/x/y.js", ".agents/skills/pdf-tools/SKILL.md"):
+            (self.root / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / name).write_text("x")
+        self.assertEqual(self.ignored(), [])
+        script = self.root / ".agents/skill-sources/write-agent-docs/scripts/run.log"
+        script.parent.mkdir()
+        script.write_text("x")
+        self.assertEqual(len(self.ignored()), 1)
+        self.assertTrue(self.ignored()[0].startswith(".agents/skill-sources/write-agent-docs/scripts/run.log: "))
+
+    def test_many_files_and_a_submodule_do_not_stop_the_check(self):
+        (self.root / ".gitignore").write_text(".claude/\n")
+        self.install({"claude-code": ["claude-opus"]})
+        many = self.root / ".agents/skill-sources/write-agent-docs/references"
+        many.mkdir()
+        for number in range(6000):
+            (many / f"{'long-name-' * 18}{number}.md").touch()
+        lib = stores.repo(self.root.parent / "lib")
+        (lib / "SKILL.md").write_text("x")
+        git(lib, "add", "-A")
+        git(lib, "commit", "-qm", "lib")
+        git(self.root, "-c", "protocol.file.allow=always", "submodule", "add", "-q", str(lib), ".agents/skill-sources/lib")
+        self.assertTrue(self.ignored()[0].startswith(".claude/skills: ignored by git"))
+
     def test_braces_of_template_languages_are_not_slots(self):
         self.install({"codex": ["gpt-astra"]})
         test_tools.fill(self.root)
@@ -362,7 +392,11 @@ class CommandLine(test_tools.CommandLineTest):
         self.assertIn("No git repository was used", self.run_tool("plan", "--all")[1])
         for command in ("plan", "install"):
             self.assertIn("only a folder inside the repository", self.run_tool(command, "--project", str(self.root / "pkg"))[1])
-            self.assertNotIn("only a folder inside", self.run_tool(command, "--project", str(self.root))[1])
+            for same in (self.root, self.root.parent / "linked", self.root.parent / self.root.name.upper()):
+                if same.name == "linked" and not same.exists():
+                    same.symlink_to(self.root)
+                if same.exists():       # the last one only where upper and lower case are the same folder
+                    self.assertNotIn("only a folder inside", self.run_tool(command, "--project", str(same))[1])
 
     def test_installed_project_without_sessions_keeps_its_choice(self):
         stores.build(self.root.parent, stores.repo(self.root.parent / "busy"), stores.repo(self.root.parent / "other"))
@@ -546,6 +580,39 @@ class LinesOfTheOldDocs(test_tools.Project):
         self.assertEqual(self.lost(old, "- Build: `npm run build`\n- The code is in `src/`. The schema change needs a client.\n"),
                          ["CLAUDE.md: $ npm run lint", "CLAUDE.md: npm run db:generate   # after a schema change"])
 
+    def test_fences_of_every_form(self):
+        old = "```npm run a```\n\n- Ask the owner before a release.\n\n````md\n```\nnpm run b\n```\n````\n\n```bash\nnpm run deploy \\\n  --all\n```\n"
+        new = "- `npm run a`\n- Before a release, ask the owner.\n- `npm run b`\n"
+        found = self.lost(old, new)
+        self.assertEqual([f for f in found if "npm" in f or "owner" in f], ["CLAUDE.md: npm run deploy    --all"])
+
+    def test_continued_command_on_one_line(self):
+        self.assertEqual(self.lost("```bash\nnpm run deploy \\\n  --all\n```\n", "- Deploy: `npm run deploy --all`\n"), [])
+
+    def test_unchanged_docs_with_windows_line_ends(self):
+        for name in ("AGENTS.md", "CLAUDE.md"):
+            (self.root / name).write_bytes(b"# App\r\n\r\n- Ask before a release.\r\n")
+        self.install({"claude-code": ["claude-opus"], "codex": ["gpt-astra"]})
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-qm", "docs")
+        self.assertEqual(install.lost_lines(self.root), [])
+
+    def test_doc_behind_a_link_into_a_submodule(self):
+        shared = stores.repo(self.root.parent / "shared")
+        (shared / "CLAUDE.md").write_text("- Amounts are integer cents, never floats.\n")
+        git(shared, "add", "-A")
+        git(shared, "commit", "-qm", "docs")
+        git(self.root, "-c", "protocol.file.allow=always", "submodule", "add", "-q", str(shared), "docs")
+        (self.root / "CLAUDE.md").symlink_to("docs/CLAUDE.md")
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-qm", "docs")
+        self.assertEqual(install.save_copies(self.root), "")
+        (self.root / "docs/CLAUDE.md").write_text("- Ask before a release.\n")
+        folder = install.save_copies(self.root)
+        self.addCleanup(shutil.rmtree, folder)
+        self.assertTrue((Path(folder) / "CLAUDE.md").is_file())
+        self.assertEqual(install.lost_lines(self.root), ["CLAUDE.md: - Amounts are integer cents, never floats."])
+
     def test_words_that_only_occur_far_apart(self):
         new = ("- Write each status with the event helper.\n\n## A\n\ntext\n\n## B\n\n- The parcel table is large.\n\n## C\n\ntext\n\n"
                "- Change nothing without a migration.\n")
@@ -617,6 +684,25 @@ class SkillsOfOtherHosts(test_tools.Project):
         self.assertEqual(install.plan({"path": str(self.root), "kind": "repo", "models": rows})["own_skills"], [
             ".agents/skills/tag-release",
             ".claude/skills/tag-release (link to .agents/skills/tag-release) (this link stays: its host is not installed here)"])
+
+    def test_kept_link_that_leads_nowhere_is_named(self):
+        old = self.root / ".codex/skills/tag-release"
+        old.parent.mkdir(parents=True)
+        shutil.move(str((self.root / self.OLD).parent), str(old))
+        link = (self.root / self.OLD).parent
+        link.symlink_to("../../.codex/skills/tag-release")
+        self.install({"codex": ["gpt-luna"]})
+        self.convert()
+        (self.root / ".agents/skill-sources/tag-release/gpt-luna.md").write_text('---\nname: tag-release\ndescription: "Tag a release."\n---\n\nRun `make tag`.\n')
+        shutil.rmtree(old)
+        sync.sync(self.root)
+        found = [e for e in self.errors() if "leads nowhere" in e]
+        self.assertEqual(len(found), 1)
+        command = found[0].split("`")[1]
+        self.assertEqual(command, "ln -sfn ../../.agents/skills/tag-release .claude/skills/tag-release")
+        subprocess.run(command.split(), cwd=self.root, check=True)
+        self.assertTrue((link / "SKILL.md").is_file())
+        self.assertEqual([e for e in self.errors() if "leads nowhere" in e], [])
 
     def test_rollout_check_names_a_skill_without_versions(self):
         self.assertEqual(install.unconverted(self.root), [])            # nothing is installed yet

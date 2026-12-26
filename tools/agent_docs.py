@@ -54,7 +54,7 @@ def widened(args) -> list:
     """Named folders that are only a part of the checkout that the files go to."""
     pairs = [(name, scan.toplevel(str(Path(name).expanduser().resolve()))) for name in args.project or []]
     return [f"{name} is only a folder inside the repository {top}, and the docs are for all of it; ask the user first if they meant the folder alone"
-            for name, top in pairs if Path(name).expanduser().resolve() != Path(top).resolve()]
+            for name, top in pairs if Path(top).is_dir() and not Path(name).expanduser().samefile(top)]
 
 
 def missing(args) -> list:

@@ -79,7 +79,7 @@ The sandbox also has no network access by default. Cloning this repository then 
 
 Known gaps:
 
-- OpenCode, Gemini CLI, Copilot and Cline have no reader yet. Their sessions are not counted. If one of them has its usual folder in the home folder, `scan` and `plan` say so (`could not be read`); name its models with `--variant`.
+- OpenCode, Gemini CLI, Copilot and Cline have no reader yet. Their sessions are not counted. If one of them has its usual folder in the home folder, `plan` prints `could not be read` with the reason, and `scan` prints `error`. Name the models of OpenCode with `--variant opencode=VARIANT`. The other three are not hosts that `install` knows.
 - Codex stores one model per thread, the latest. Earlier models of a thread that switched are not counted. Rows without a model are threads that never ran a turn.
 - Logs over 2.5 MB (Claude Code, Codex, Kimi, Pi) are read at ten evenly spread places, and `scan` says how many. On 60 large Claude transcripts (up to 60 MB) this found the same models as reading every line. A model that wrote a single reply can be missed. `--full` reads everything.
 - Damaged records are left out and counted in the line of their host.

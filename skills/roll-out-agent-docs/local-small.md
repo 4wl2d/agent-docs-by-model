@@ -37,7 +37,7 @@ Replace REPO and PROJECT with full paths. Put quotes around a path that contains
 | `no sessions here` | nothing was installed. Add the `--variant` options that this line shows to the `install` part, and run that part. If it shows only `--variant HOST=VARIANT`, ask the user for the host and the model; `python3 REPO/tools/agent_docs.py which --model MODEL` prints the variant |
 | `copies are in`, `placed by name only`, `skipped as rare`, `could not be read`, `kept`, `for the user:`, `problem:` or `skill(s) of its own` | keep the line for the report |
 
-4. Open `PROJECT/AGENTS.md`. If step 3 did not print `wrote AGENTS.md`, its lines are the project's own: delete none of them. Fill the slots, which are the texts in double braces:
+4. Open `PROJECT/AGENTS.md`. If step 3 printed `AGENTS.md exists` or `AGENTS.md link`, run `git -C PROJECT show HEAD:./AGENTS.md`. Each line that it prints is the project's own: do not delete it. Fill the slots, which are the texts in double braces:
 
 - project name: the name of the folder
 - one sentence: the first sentence of the README
