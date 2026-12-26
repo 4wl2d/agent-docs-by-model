@@ -610,17 +610,20 @@ All of this was run on 2026-12-26, in invented projects with invented session st
 
 | Model | Host | Runs | Result |
 |---|---|---|---|
-| `claude-opus-5-6` | Claude Code | 1 | complete |
+| `claude-opus-5-6` | Claude Code | 2 | complete |
 | `claude-fable-5-2` | Claude Code | 1 | complete |
-| `claude-sonnet-5-6` | Claude Code | 4 | 3 complete; 1 turned the plan-mode line for Claude Code into a rule for every model |
+| `claude-sonnet-5-6` | Claude Code | 5 | 4 complete; 1 turned the plan-mode line for Claude Code into a rule for every model |
 | `claude-haiku-5-5` | Claude Code | 5 | 3 complete; the first wrote its own rule about new tests into the shared docs, another changed the plan-mode line as Sonnet did |
 | `gpt-6.3-astra` | Codex | 2 | the first deleted the Claude skill, although Claude Code was not among the installed hosts; the second, after the fix, was complete |
 | `gpt-6.2-sol` | Codex | 2 | the same as Astra |
 | `gpt-6-luna` | Codex | 5 | 2 complete. The first ran no tests, deleted the Claude skill and changed the plan-mode line. Later one run left the skill unconverted, and one ran no tests, "because this request did not ask for tests" |
+| `gpt-6-luna`, with "and run the tests" at the end of the prompt | Codex | 8 | 6 complete, and the tests ran in all 8. One run lost the rule that amounts are integer cents, one lost the command that regenerates the schema |
 
-What failed was changed in the contract, in every version and, where a script can see it, in `plan` and `check`. None of these faults came back in the runs after its fix, except that Luna still skips the tests at times: Codex tells it to test only when the user asks. Asking for it in the prompt is the remedy; that was not tried. The Codex sessions ran with `.agents` opened by `--add-dir` and with network access.
+What failed was changed in the contract, in every version and, where a script can see it, in `plan` and `check`. The two rules that Luna lost led to the lines `not found in the new docs` in `check`. Run over the results of all the trials, it names both, and otherwise only lines that had really been removed or changed. The last three Luna runs had this check and were complete. That is too few to say that it cannot happen again, so look at the diff before you commit. Without the addition to the prompt, Luna still skips the tests at times, because Codex tells it to test only when the user asks.
 
-**Several projects.** The scanner saw only invented stores: three active projects, one that had not been used for 90 days, and a deleted folder. `claude-opus-5-6` and `claude-haiku-5-5` each did "all my projects", and `claude-opus-5-6` did two named ones. Each installed exactly the projects in scope and left the others untouched.
+The Codex sessions ran with `.agents` opened by `--add-dir` and with network access.
+
+**Several projects.** The scanner saw only invented stores: three active projects, one that had not been used for 90 days, and a deleted folder. `claude-opus-5-6` did "all my projects" once and two named ones once, `claude-haiku-5-5` did "all my projects" twice. Each installed exactly the projects in scope and left the others untouched. The first Haiku run replaced the command `yarn test`, which could not run there, with `npm test`; the second, with the new check, kept it and added the fallback.
 
 **The installed files in use.** `claude-haiku-5-5` and `gpt-6-luna` were asked to add an account and used the converted skill, each in its own version. `claude-opus-5-6` fixed a bug and added a test, as its notes for the project ask. `grok inspect` 1.0.88 showed that Grok loads `AGENTS.md`, its own notes and the three skills in a trusted folder; in an untrusted one it loaded no project instructions.
 
