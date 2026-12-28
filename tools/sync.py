@@ -5,12 +5,12 @@
     sync.py --check     change nothing; exit 1 if something is out of date
 
 Sources, edited by hand or by an agent:
-    .agents/agent-docs.json                 hosts, variants and model patterns
-    .agents/models/<variant>.md             model notes
-    .agents/skill-sources/<skill>/<variant>.md
+    .agents/agent-docs.json                 hosts, their variants, and the model patterns
+    .agents/models/<variant>.md             working notes
+    .agents/skill-sources/<skill>/<grade>.md
 
 Generated, never edited directly:
-    <host skill folder>/<skill>/            SKILL.md, plus versions/ when several models share the folder
+    <host skill folder>/<skill>/            SKILL.md, plus versions/ when the folder's readers need several
     .grok/rules/model-notes.md, .kimi-code/AGENTS.md
     the marked blocks in AGENTS.md and CLAUDE.md
 
@@ -24,9 +24,29 @@ import shutil
 import sys
 from pathlib import Path
 
+sys.dont_write_bytecode = True      # leave no __pycache__ in the project
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from notes import closest  # noqa: E402
+
 BEGIN, END = "<!-- agent-docs:begin -->", "<!-- agent-docs:end -->"
 # Both markers on lines of their own, with no second begin marker between them.
 BLOCK = re.compile(rf"^{BEGIN}$(?:(?!{BEGIN}).)*?^{END}$", re.S | re.M)
+
+# Every sentence and line that a block has had, in this version and the earlier ones. Anything else in it was written by hand.
+SENTENCES = (
+    "How to work with these rules differs per model.",
+    "The rules above are the same for every model.", "How to work with them differs, and is written per model in `.agents/models/`.",
+    "If notes for your model are not in your context yet, run `python3 .agents/tools/notes.py` once before the first edit; it prints them.",
+    "If notes for your model are not in your context yet, run `python3 .agents/tools/notes.py` once before the first edit.",
+    "It prints the file for the model that is running.", "If your system prompt names your exact model id, add `--model ID`.",
+    "For sessions in Claude Code only; in any other host skip this section.", "For Claude models only.",
+    "Your exact model ID is in your system prompt.", "Read the one matching file before the first edit:")
+WRITTEN = re.compile(
+    rf"^(?:{BEGIN}|{END}|## Model notes(?: for Claude Code)?|@AGENTS\.md|@\.agents/models/[\w.-]+\.md"
+    r"|[-*] Any\s+other\s+model:\s+what\s+`python3\s+\.agents/tools/notes\.py\s+--model\s+ID`\s+prints"
+    r"|[-*] (?:(?:[^()`:\n]|\n(?![-*#@\n]))+\([^()`]+\)|local models up to about 14B parameters|any other hosted model"
+    r"|the strongest model of a vendor that has no variant here)+:\s+`\.agents/models/[\w.-]+\.md`)[ \t]*$|"      # - LABEL (ids): `file`
+    + "|".join(r"\s+".join(map(re.escape, sentence.split())) for sentence in SENTENCES), re.M)      # a formatter may have wrapped them
 
 COPIED = ("scripts", "references", "assets", "agents")    # folders next to the versions that go along with a skill
 
@@ -49,8 +69,7 @@ SKILL_FOLDERS = {".claude/skills": "claude-code", ".kent/skills": "kent", ".code
 
 AGENTS_BLOCK = """## Model notes
 
-The rules above are the same for every model. How to work with them differs, and is written per model in `.agents/models/`.
-If notes for your model are not in your context yet, run `python3 .agents/tools/notes.py` once before the first edit. It prints the file for the model that is running. If your system prompt names your exact model id, add `--model ID`."""
+How to work with these rules differs per model. If notes for your model are not in your context yet, run `python3 .agents/tools/notes.py` once before the first edit; it prints them. If your system prompt names your exact model id, add `--model ID`."""
 
 
 def clean(data: bytes) -> bytes:
@@ -84,6 +103,12 @@ def manifest(root: Path) -> dict:
         return json.loads(read(path))
     except ValueError as error:
         raise SystemExit(f"{path} is damaged ({error}); repair it or restore it from git")
+
+
+def installed(config: dict) -> list:
+    """The variants of all hosts, in the order of the registry."""
+    used = {v for variants in config["hosts"].values() for v in variants}
+    return [v for v in config["registry"] if v in used]
 
 
 def written_again(folder: str, hosts) -> bool:
@@ -126,63 +151,83 @@ def skill_folders(root: Path, config: dict) -> dict:
     if "cursor" in config["hosts"]:
         # Cursor reads every skill folder and documents no order between equal
         # names, so all folders must then hold the same text.
-        everyone = [v for v in config["variants"] if any(v in f for f in folders.values())]
+        everyone = installed(config)
         folders = {name: everyone for name in folders}
     return folders
 
 
+def versions(source: Path, variants: list, config: dict) -> dict:
+    """Version of a skill -> the variants that read it."""
+    present, readers = [p.stem for p in sorted(source.glob("*.md")) if p.stem in config["registry"]], {}
+    for variant in variants if present else []:
+        readers.setdefault(closest(variant, present, config), []).append(variant)
+    return readers
+
+
 def render_skill(source: Path, variants: list, config: dict) -> dict:
     """Relative path -> text, or the Path to copy, for one skill in one host folder."""
-    present = [v for v in variants if (source / f"{v}.md").is_file()]
-    if not present:
+    readers = versions(source, variants, config)
+    if not readers:
         return {}
     extra = {p.relative_to(source).as_posix(): p for part in COPIED
              for p in sorted((source / part).rglob("*")) if p.is_file() and "__pycache__" not in p.parts}
-    if len(present) == 1:
-        return {"SKILL.md": read(source / f"{present[0]}.md"), **extra}
-    head, _ = split_frontmatter(read(source / f"{present[0]}.md"))
+    first = next(iter(readers))
+    if len(readers) == 1:
+        return {"SKILL.md": read(source / f"{first}.md"), **extra}
+    head, _ = split_frontmatter(read(source / f"{first}.md"))
     more = f"{other_keys(head)}\n" if other_keys(head) else ""
     finder = ("~/" if config.get("scope") == "user" else "") + ".agents/tools/notes.py"
-    rows = "\n".join(f"- `versions/{v}.md`: {config['variants'][v]['label']}" for v in present)
-    explicit = max(present, key=lambda v: config["variants"][v]["explicitness"])
+    rows = "\n".join(f"- `versions/{name}.md`: {'; '.join(config['registry'][v]['label'] for v in who)}" for name, who in readers.items())
+    explicit = max(readers, key=lambda v: (config["grades"].index(config["registry"][v]["grade"]), v in config["grades"]))
     files = {"SKILL.md": f"""---
 name: {field(head, 'name')}
 description: {json.dumps(field(head, 'description'), ensure_ascii=False)}
 {more}---
 
-This skill has one version per model. Read the one file for your model, then follow it:
+This skill has several versions. Read the one file for your model, then follow it:
 
 {rows}
 
-If you do not know your version, run `python3 {finder} --name`, with `--model ID` added if your system prompt names your exact model id. If that fails or prints a name that is not listed, read `versions/{explicit}.md`.
+If no line names your model, run `python3 {finder} --pick {' '.join(readers)}`, with `--model ID` added if your system prompt names your exact model id. It prints the version to read. If it fails, read `versions/{explicit}.md`.
 """}
-    for variant in present:
-        files[f"versions/{variant}.md"] = split_frontmatter(read(source / f"{variant}.md"))[1]
+    for name in readers:
+        files[f"versions/{name}.md"] = split_frontmatter(read(source / f"{name}.md"))[1]
     return {**files, **extra}
 
 
 def claude_block(config: dict, outside: str) -> str:
     variants = config["hosts"]["claude-code"]
     lines = [] if re.search(r"^@(\./)?AGENTS\.md\s*$", outside, re.M) else ["@AGENTS.md", ""]
-    lines += ["## Model notes for Claude Code", ""]     # the heading is for Grok, which reads CLAUDE.md too
+    lines += ["## Model notes for Claude Code", ""]     # Grok and others read CLAUDE.md too
     if len(variants) == 1:
-        return "\n".join([*lines, f"@.agents/models/{variants[0]}.md"])
-    lines += ["For Claude models only. Your exact model ID is in your system prompt. Read the one matching file before the first edit:", ""]
-    lines += [f"- {config['variants'][v]['label']}: `.agents/models/{v}.md`" for v in variants]
+        return "\n".join([*lines, "For sessions in Claude Code only; in any other host skip this section.", "", f"@.agents/models/{variants[0]}.md"])
+    lines += ["For sessions in Claude Code only; in any other host skip this section. Your exact model ID is in your system prompt. "
+              "Read the one matching file before the first edit:", ""]
+    lines += [f"- {config['registry'][v]['label']}: `.agents/models/{v}.md`" for v in variants]
+    lines.append("- Any other model: what `python3 .agents/tools/notes.py --model ID` prints")
     return "\n".join(lines)
 
 
+def added(block: str) -> str:
+    """What somebody wrote into a marked block by hand."""
+    return re.sub(r"\n{3,}", "\n\n", re.sub(r"[ \t]+$", "", WRITTEN.sub("", block), flags=re.M)).strip()
+
+
 def with_block(text: str, block: str, top: bool) -> str:
+    """The text with this block in the place of the old one. Lines written into the old one move below it."""
     marked = f"{BEGIN}\n{block}\n{END}"
     if BLOCK.search(text):
-        return BLOCK.sub(lambda _: marked, text, count=1)
+        blocks = iter([marked])             # a merge can leave two; one stays
+        return BLOCK.sub(lambda old: "\n\n".join(filter(None, (next(blocks, ""), added(old.group(0))))), text)
     if not text.strip():
         return marked + "\n"
     return f"{marked}\n\n{text.lstrip()}" if top else f"{text.rstrip()}\n\n{marked}\n"
 
 
 def without_block(text: str) -> str:
-    return re.sub(rf"\n*{BLOCK.pattern}\n*", "\n\n", text, flags=re.S | re.M).strip() + "\n"
+    """The text without the marked block, but with the lines that somebody wrote into it."""
+    return re.sub(rf"\n*{BLOCK.pattern}\n*", lambda old: f"\n\n{added(old.group(0))}\n\n" if added(old.group(0)) else "\n\n",
+                  text, flags=re.S | re.M).strip() + "\n"
 
 
 def build(root: Path, config: dict) -> dict:
@@ -234,13 +279,15 @@ def foreign_link(root: Path, name: str) -> str:
 def sync(root: Path, check: bool = False) -> tuple:
     """(changed paths, problems). With check=True nothing is written."""
     record, config = root / ".agents/agent-docs.json", manifest(root)
+    if "registry" not in config:
+        return [], ["the format was installed by an earlier version of agent-docs-by-model; run its install again"]
     owned, wanted, edits = config.get("generated", {}), build(root, config), blocks(root, config)
     if not check:
         record.write_bytes(record.read_bytes())     # a refused write shows here, before anything has changed
     changed, problems, blocked = [], [], set()
     data = {name: clean(text.read_bytes()) if isinstance(text, Path) else text.encode("utf-8") for name, text in wanted.items()}
     if config.get("scope") != "user":
-        problems += [f".agents/models/{v}.md is missing; run install again" for v in config["variants"]
+        problems += [f".agents/models/{v}.md is missing; run install again" for v in installed(config)
                      if not (root / f".agents/models/{v}.md").is_file()]
     links = {name: foreign_link(root, name) for name in wanted}
     for link in sorted(set(filter(None, links.values()))):
@@ -275,7 +322,7 @@ def sync(root: Path, check: bool = False) -> tuple:
             path.write_bytes(text.read_bytes() if isinstance(text, Path) else data[name])
             if isinstance(text, Path):
                 shutil.copymode(text, path)     # scripts stay executable
-    places = {(root / name).resolve() for name in wanted}
+    places, stay = {(root / name).resolve() for name in wanted}, {}
     for name in [n for n in owned if n not in wanted]:
         path = root / name
         if path.resolve() in places:        # the same file under its other name, through a linked folder
@@ -285,15 +332,19 @@ def sync(root: Path, check: bool = False) -> tuple:
             if not check:
                 path.unlink()
                 _prune(path.parent, root)
+        elif path.is_file():
+            problems.append(f"{name} was edited after it was generated and is not used any more; move its content into .agents/, then delete the file")
+            stay[name] = owned[name]
     for name, text in edits.items():
         path = root / name
         if not path.is_file() or read(path) != text:
-            changed.append(name)
+            changed.append(name + (" (lines written into the marked block move below it)" if path.is_file() and any(added(old.group(0)) for old in BLOCK.finditer(read(path))) else ""))
             if not check:
                 write(path, text)
     if not check:
         config["generated"] = {n: owned.get(n) if n in blocked else digest(data[n])
                                for n in wanted if n not in blocked or n in owned}
+        config["generated"].update(stay)
         text = json.dumps(config, indent=2, ensure_ascii=False) + "\n"
         if text != read(record):
             write(record, text)

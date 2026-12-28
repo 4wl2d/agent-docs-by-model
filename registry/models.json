@@ -1,124 +1,91 @@
 {
-  "checked": "2026-12-26",
-  "read_me": "The first variant with a matching pattern wins. fit: tuned = written for this model; shared = a different model that reads the same text well, see why; family = another version nobody has checked, placed by name. label is what a model sees when it picks its version.",
+  "checked": "2026-12-28",
+  "read_me": "A pattern that rests on evidence wins over one that goes by the name only (fit: name), and among equals the first. What the grades mean and how to place a model: docs/grades.md. label is what a model sees when it picks its version. fit: tuned = the notes are written for this model; shared = another model for which the same notes hold, see why; graded = placed by evidence, see why; name = placed by its name only, nobody has looked. formerly: names of earlier versions of this repository, and what they became.",
+  "grades": ["outcome", "stepwise", "scripted"],
   "variants": {
     "claude-opus": {
-      "label": "Claude Opus (claude-opus-*)",
-      "level": "frontier", "explicitness": 1, "local": false,
+      "label": "Claude Opus (claude-opus-*)", "grade": "outcome",
       "models": [
         {"pattern": "^claude-opus-5-6", "fit": "tuned"},
-        {"pattern": "^claude-opus-5-5", "fit": "shared", "why": "The vendor's advice for 5.6 is to keep prompts that work on 5.5 and add single lines where behaviour differs. The text has the two lines that 5.5 needs: name the early stops to avoid, and look before starting loosely specified work. We expect them to do no harm to 5.6 (inference)."},
-        {"pattern": "^claude-opus-", "fit": "family"}
+        {"pattern": "^claude-opus-5-5", "fit": "shared", "why": "The vendor advises to keep prompts that work on 5.5 for 5.6 and to add single lines where behaviour differs [A18]."},
+        {"pattern": "^claude-([\\d-]+-)?opus", "fit": "name"}
       ]
     },
     "claude-fable": {
-      "label": "Claude Fable and Mythos (claude-fable-*, claude-mythos-*)",
-      "level": "frontier", "explicitness": 1, "local": false,
+      "label": "Claude Fable (claude-fable-*)", "grade": "outcome",
       "models": [
         {"pattern": "^claude-fable-5-2", "fit": "tuned"},
-        {"pattern": "^claude-mythos-5-2", "fit": "shared", "why": "The vendor publishes one prompting page for Fable 5.2 and Mythos 5.2 together."},
-        {"pattern": "^claude-(fable|mythos)-", "fit": "family"}
+        {"pattern": "^claude-fable", "fit": "name"}
       ]
     },
     "gpt-astra": {
-      "label": "GPT Astra (gpt-*-astra)",
-      "level": "frontier", "explicitness": 1, "local": false,
+      "label": "GPT Astra (gpt-*-astra)", "grade": "outcome",
       "models": [
         {"pattern": "^gpt-6\\.3-astra", "fit": "tuned"},
-        {"pattern": "^gpt-6\\.2-astra", "fit": "shared", "why": "Same tier (inference: no source compares the two as readers). The vendor's guide for 6.2 covers Astra and Sol together, and Codex gives those two the same system prompt, which speaks for sharing with gpt-sol; the tier decided. 6.2 is told by Codex to skip new tests unless asked, so the text says when a test is required. 6.3 pushes past blockers more often, so the text names the stops."},
-        {"pattern": "^gpt-[\\d.]+-astra", "fit": "family"}
+        {"pattern": "^gpt-6\\.2-astra", "fit": "shared", "why": "Same tier. 6.2 skips new tests unless asked and 6.3 pushes past blockers more often [oai-12, oai-16], and the notes answer both."},
+        {"pattern": "^gpt-[\\d.]+-astra", "fit": "name"}
       ]
     },
     "claude-sonnet": {
-      "label": "Claude Sonnet (claude-sonnet-*)",
-      "level": "standard", "explicitness": 2, "local": false,
+      "label": "Claude Sonnet (claude-sonnet-*)", "grade": "outcome",
       "models": [
         {"pattern": "^claude-sonnet-5-6", "fit": "tuned"},
-        {"pattern": "^claude-sonnet-", "fit": "family"}
+        {"pattern": "^claude-([\\d-]+-)?sonnet", "fit": "name"}
       ]
     },
     "gpt-sol": {
-      "label": "GPT Sol and Terra (gpt-*-sol, gpt-*-terra)",
-      "level": "standard", "explicitness": 2, "local": false,
+      "label": "GPT Sol and Terra (gpt-*-sol, gpt-*-terra)", "grade": "outcome",
       "models": [
         {"pattern": "^gpt-6\\.2-sol", "fit": "tuned"},
-        {"pattern": "^gpt-6\\.1-terra", "fit": "shared", "why": "Terra goes ahead unless a text explicitly requires approval, and Sol needs the same explicit approvals. Terra is weaker on long engineering work, which this text answers by keeping each job small and checkable."},
-        {"pattern": "^gpt-5\\.6-(sol|terra)", "fit": "shared", "why": "Codex moved most accounts from 5.6 Sol to 6.2 Sol and from 5.6 Terra to 6.1 Terra on 2026-12-23, so the successor's text is the one that will be read."},
-        {"pattern": "^gpt-[\\d.]+-(sol|terra)", "fit": "family"},
-        {"pattern": "^gpt-5(?!.*(mini|nano|luna))", "fit": "family"}
-      ]
-    },
-    "grok": {
-      "label": "Grok (grok-*)",
-      "level": "standard", "explicitness": 2, "local": false,
-      "models": [
-        {"pattern": "^grok-4\\.7", "fit": "tuned"},
-        {"pattern": "^grok-4\\.6", "fit": "shared", "why": "Same host and the same loading rules. The vendor's skills describe one stopping failure (describing an action and ending the turn) without naming a version. The text gives the check command and its pass condition, because 4.6 may need both spelled out (inference)."},
-        {"pattern": "^grok-", "fit": "family"}
-      ]
-    },
-    "kimi": {
-      "label": "Kimi (k3, k3.*, kimi-*)",
-      "level": "standard", "explicitness": 2, "local": false,
-      "models": [
-        {"pattern": "^k3(-256k)?$", "fit": "tuned"},
-        {"pattern": "^kimi-for-coding$", "fit": "shared", "why": "The id is an alias that the vendor repoints (K2.8 Preview since 2026-09-11), so no text can be tuned to it. It runs in the same host as K3 and, as far as published, with the same base prompt."},
-        {"pattern": "^(?!.*(flash|k?3\\.1-pro))(k\\d|kimi)", "fit": "family"}
+        {"pattern": "^gpt-6\\.1-terra", "fit": "shared", "why": "No source gives a difference that would change a line: both look for a way past a block [oai-12], and Codex tells both to leave new tests out [oai-16]."},
+        {"pattern": "^gpt-5\\.6-(sol|terra)", "fit": "shared", "why": "Codex moved most accounts from 5.6 Sol to 6.2 Sol and from 5.6 Terra to 6.1 Terra on 2026-12-23, so the successor's notes are the ones that will be read [oai-28]."},
+        {"pattern": "^gpt-[\\d.]+-(sol|terra)", "fit": "name"}
       ]
     },
     "claude-haiku": {
-      "label": "Claude Haiku (claude-haiku-*)",
-      "level": "light", "explicitness": 3, "local": false,
+      "label": "Claude Haiku (claude-haiku-*)", "grade": "stepwise",
       "models": [
         {"pattern": "^claude-haiku-5-5", "fit": "tuned"},
-        {"pattern": "^claude-haiku-", "fit": "family"}
+        {"pattern": "^claude-([\\d-]+-)?haiku", "fit": "name"}
       ]
     },
     "gpt-luna": {
-      "label": "GPT Luna (gpt-*-luna)",
-      "level": "light", "explicitness": 3, "local": false,
+      "label": "GPT Luna (gpt-*-luna)", "grade": "stepwise",
       "models": [
         {"pattern": "^gpt-6-luna", "fit": "tuned"},
-        {"pattern": "^gpt-[\\d.]+-(luna|mini|nano)", "fit": "family"}
+        {"pattern": "^gpt-[\\d.]+-luna", "fit": "name"}
       ]
     },
-    "local-small": {
-      "label": "local models up to about 14B parameters",
-      "level": "local", "explicitness": 5, "local": true,
+    "outcome": {
+      "label": "Claude Mythos (claude-mythos-*)", "grade": "outcome",
       "models": [
-        {"pattern": "(^|[-:_])e?(0\\.\\d+|([1-9]|1[0-4])(\\.\\d+)?)b($|[-:_])", "fit": "family"}
+        {"pattern": "^claude-mythos-5-2", "fit": "graded", "why": "The vendor publishes one prompting page for Fable 5.2 and Mythos 5.2 together [A31]."},
+        {"pattern": "^claude-mythos", "fit": "name"}
       ]
     },
-    "local-medium": {
-      "label": "local models of about 15B to 80B parameters (Muse Glimmer, Qwen 27B)",
-      "level": "local", "explicitness": 4, "local": true,
+    "scripted": {
+      "label": "local models of up to 80B parameters (Muse Glimmer, Qwen 27B, Gemma)", "grade": "scripted",
       "models": [
-        {"pattern": "^muse-glimmer-1\\.5", "fit": "tuned"},
-        {"pattern": "^qwen3\\.8-27b", "fit": "shared", "why": "Same size class. The studies on rule count and step count tested other open models of about this size, neither of these two, so equal limits are an inference. Their template traps differ, and the text avoids the traps of both."},
-        {"pattern": "^muse-glimmer", "fit": "family"},
-        {"pattern": "(^|[-:_])(1[5-9]|[2-7]\\d|80)(\\.\\d+)?b($|[-:_])", "fit": "family"}
+        {"pattern": "^muse-glimmer-1\\.5", "fit": "graded", "why": "30B. The studies on step count and rule count tested other open models of about this size, so its place is an inference [LM-17, F13]."},
+        {"pattern": "^qwen3\\.8-27b", "fit": "graded", "why": "The same inference as for Muse Glimmer."},
+        {"pattern": "^(?!.*\\d{3}b)(muse-glimmer|gemma|phi|smollm|ministral|devstral|mistral-nemo|llama-?3)", "fit": "name"},
+        {"pattern": "^(?!.*(8x22b|17b-\\d+e)).*(^|[-:_x])e?(0\\.\\d+|[1-9](\\.\\d+)?|[1-7]\\d(\\.\\d+)?|80)b($|[-:_.@])", "fit": "name"}
       ]
     },
-    "hosted-light": {
-      "label": "small hosted models (flash, mini, nano, lite)",
-      "level": "light", "explicitness": 3, "local": false,
+    "stepwise": {
+      "label": "Kimi (k3, kimi-*) and Grok (grok-*)", "grade": "stepwise",
       "models": [
-        {"pattern": "(^|-)(flash|mini|nano|lite|small|air|instant)($|-)", "fit": "family"}
-      ]
-    },
-    "hosted-frontier": {
-      "label": "the strongest model of a vendor that has no variant here",
-      "level": "frontier", "explicitness": 1, "local": false,
-      "models": [
-        {"pattern": "^(kimi-)?k3\\.1-pro", "fit": "family"}
-      ]
-    },
-    "hosted-standard": {
-      "label": "any other hosted model",
-      "level": "standard", "explicitness": 2, "local": false,
-      "models": [
-        {"pattern": ".", "fit": "family"}
+        {"pattern": "^k3(-256k)?$", "fit": "graded", "why": "It leaves out required steps in some runs and decides small matters for the user [KM-02, KM-03], and written constraints are the vendor's remedy."},
+        {"pattern": "^kimi-for-coding$", "fit": "graded", "why": "An alias that the vendor repoints (K2.8 Preview since 2026-09-11) [KM-01]; same host and base prompt as K3."},
+        {"pattern": "^grok-4\\.[67]", "fit": "graded", "why": "Follows detailed instructions well, but tends to announce the next action and end the turn [GK-04, GK-07]."},
+        {"pattern": "^qwen3-coder-next", "fit": "graded", "why": "It held procedures of 30 steps, where open models of about 30B broke off [LM-17]."},
+        {"pattern": "^(k3|kimi|grok)\\b", "fit": "name"},
+        {"pattern": ".", "fit": "name"}
       ]
     }
+  },
+  "formerly": {
+    "grok": "stepwise", "kimi": "stepwise", "hosted-frontier": "stepwise", "hosted-standard": "stepwise", "hosted-light": "stepwise",
+    "local-medium": "scripted", "local-small": "scripted"
   }
 }

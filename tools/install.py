@@ -1,4 +1,4 @@
-"""Choose variants for a project from its usage, and install or remove the format."""
+"""Choose the variants for a project from its use, and install, renew or remove the format."""
 import json
 import re
 import shutil
@@ -14,11 +14,11 @@ from sync import digest
 REPO = registry.REPO
 URL = "https://github.com/4wl2d/agent-docs-by-model"
 PROJECT_SKILLS = ("write-agent-docs", "write-agent-skill")
-USER_SKILLS = ("roll-out-agent-docs", "write-agent-docs", "write-agent-skill", "add-model-variant")
+USER_SKILLS = ("roll-out-agent-docs", *PROJECT_SKILLS)
 TOOLS = ("notes.py", "sync.py", "check.py")
 
 
-def choose(rows: list, latest: str) -> tuple:
+def choose(rows: list, latest: str, placed: dict = {}) -> tuple:
     """(host -> variants by use, skipped rows) from the scan rows of one project.
 
     A model counts when it led two sessions, ran three subagents, or was used
@@ -33,7 +33,7 @@ def choose(rows: list, latest: str) -> tuple:
     hosts = {}
     for row in sorted(kept, key=lambda r: (-r["sessions"], -r["subagent_sessions"])):
         variants = hosts.setdefault(row["host"], [])
-        variant = registry.resolve(row["model"])["variant"]
+        variant = registry.resolve(row["model"], placed)["variant"]
         if variant not in variants:
             variants.append(variant)
     return hosts, [r for r in rows if r not in kept]
@@ -50,12 +50,12 @@ def main_models(models: list) -> dict:
     return hosts
 
 
-def plan(project: dict) -> dict:
+def plan(project: dict, place: dict = {}) -> dict:
     """What a rollout would do in one scanned project. Reads only."""
     root = Path(project["path"])
-    rows = project["models"]
+    rows, placed = project["models"], {**placed_here(root), **place}
     latest = max((r["last_used"] for r in rows), default="")
-    hosts, skipped = choose(rows, latest) if rows else ({}, [])
+    hosts, skipped = choose(rows, latest, placed) if rows else ({}, [])
     files = {}
     for name in ("AGENTS.md", "CLAUDE.md"):
         path = root / name
@@ -78,12 +78,21 @@ def plan(project: dict) -> dict:
             name += (" (this link stays: its host is not installed here)" if " (link to " in name else
                      " (convert it, but this folder stays: its host is not installed here)")
         names.append(name)
-    models = {r["model"]: registry.resolve(r["model"]) for r in rows}
+    models = {r["model"]: registry.resolve(r["model"], placed) for r in rows}
     used = [f"{r['model']} in {r['host']} ({r['sessions']} sessions, {r['subagent_sessions']} subagents)" for r in rows if r not in skipped]
     return {"path": str(root), "kind": project["kind"], "installed": manifest.is_file(), "damaged": damaged, "hosts": hosts or earlier,
             "models": models, "used": used, "skipped": [f"{r['model']} in {r['host']}, last used {r['last_used']}" for r in skipped],
-            "unchecked": sorted(m for m in models if not registry.known(m)),
+            "unchecked": sorted(m for m, found in models.items() if found["fit"] == "name"),
             "files": files, "own_skills": names}
+
+
+def placed_here(root: Path) -> dict:
+    """The models that somebody placed by hand in this project: id -> variant."""
+    try:
+        placed = sync.manifest(root).get("placed", {}) if (root / ".agents/agent-docs.json").is_file() else {}
+    except SystemExit:      # damaged; plan and install say so themselves
+        return {}
+    return {name: registry.current(variant) for name, variant in placed.items() if registry.current(variant)}
 
 
 def unconverted(root: Path) -> list:
@@ -118,14 +127,8 @@ def _one_line(text: str) -> str:
 
 def _statements(text: str):
     """(sentence, what has to occur word for word) for each sentence outside headings, and each command in a code block."""
-    fence = ""
-    for line in map(str.strip, re.sub(r"\\\n", " ", text).splitlines()):
-        mark = re.match(r"(`{3,}|~{3,})[^`]*$", line)
-        if mark and not fence:
-            fence = mark[1]
-        elif fence and re.fullmatch(rf"{fence[0]}{{{len(fence)},}}", line):
-            fence = ""
-        elif fence:
+    for language, line in check.code_and_text(text):
+        if language is not None:
             command = re.sub(r"^\$ ", "", re.split(r"\s#", line)[0].strip())
             if command and not re.search(r"^#|[│├└]", command):
                 yield line, [command]
@@ -166,21 +169,75 @@ def _commit() -> str:
     return run.stdout.strip() if run.returncode == 0 else ""
 
 
-def _sources(variants: list, skills: tuple) -> dict:
+SOURCES = re.compile(r" ?\[(?:[A-Za-z]+-?\d+)(?:, [A-Za-z]+-?\d+)*\]")      # evidence ids lead nowhere outside this repository
+
+
+def notes_for(variant: str) -> str:
+    """The working notes of a model: those of its grade, then its own lines. The comments with the reasons stay here."""
+    names = dict.fromkeys((registry.VARIANTS[variant]["grade"], variant))
+    text = "".join(sync.read(REPO / f"format/notes/{name}.md") if name in registry.GRADES else "\nFor your model in particular:\n\n"
+                   + sync.read(REPO / f"format/notes/{name}.md") for name in names)
+    return re.sub(r"<!--.*?-->\n", "", text, flags=re.S)
+
+
+def _sources(variants: list, user: bool) -> dict:
     """Files copied from this repository: path under .agents/ -> text."""
+    grades = [g for g in registry.GRADES if g in {registry.VARIANTS[v]["grade"] for v in variants}]
     files = {f"tools/{name}": sync.read(REPO / "tools" / name) for name in TOOLS}
-    for name in ("docs.md", "skills.md"):
-        files[f"format/{name}"] = sync.read(REPO / "format" / name)
-    for variant in variants:
-        for path in sorted((REPO / "variants" / variant).glob("*.md")):
-            files[f"format/{variant}/{path.name}"] = sync.read(path)
-    for skill in skills:
-        folder = REPO / "skills" / skill
-        files[f"skill-sources/{skill}/contract.md"] = sync.read(folder / "contract.md")
-        for variant in variants:
-            if (folder / f"{variant}.md").is_file():
-                files[f"skill-sources/{skill}/{variant}.md"] = sync.read(folder / f"{variant}.md")
+    for name in ("docs.md", "skills.md", *(f"skill/{grade}.md" for grade in grades)):
+        files[f"format/{name}"] = SOURCES.sub("", sync.read(REPO / "format" / name))
+    for skill in USER_SKILLS if user else PROJECT_SKILLS:
+        for name in dict.fromkeys([*grades, *variants]):
+            if (REPO / f"skills/{skill}/{name}.md").is_file():
+                files[f"skill-sources/{skill}/{name}.md"] = sync.read(REPO / f"skills/{skill}/{name}.md")
+    if not user:
+        files.update({f"models/{variant}.md": notes_for(variant) for variant in variants})
     return files
+
+
+def outdated(root: Path) -> bool:
+    """Whether an earlier version of this repository, with other names, set up this folder."""
+    return (root / ".agents/agent-docs.json").is_file() and "registry" not in sync.manifest(root)
+
+
+def _aside(path: Path, root: Path, what: str) -> str:
+    """Rename a file that is not used any more to a free name. Returns what is left to do by hand."""
+    old = path.relative_to(root).as_posix()
+    held = "; git still holds it as it was, so this needs no question" if _committed(root, old) == sync.read(path) else ""
+    names = [f"{path.stem}.old{n}{path.suffix}" for n in ("", *(f"-{i}" for i in range(2, 100)))]
+    new = next(path.with_name(n) for n in names if not path.with_name(n).exists())
+    path.rename(new)
+    return f"{new.relative_to(root).as_posix()}: {what}, then delete the file{held}"
+
+
+def _old_notes(root: Path, config: dict) -> list:
+    """Notes that a project filled in for the earlier format. Returns what is left to do by hand."""
+    left, created = [], config.get("created", {})
+    for name in [n for n in created if n.startswith(".agents/models/")]:
+        path = root / name
+        known = created.pop(name)
+        if not path.is_file():
+            continue
+        if digest(path.read_bytes()) == known:      # nobody had filled it in
+            path.unlink()
+        elif path.stem not in registry.VARIANTS or sync.read(path) != notes_for(path.stem):     # an upgrade that broke off has written those
+            left.append(_aside(path, root, "the notes need no filling any more. Move what it says about this project to AGENTS.md"))
+    return left
+
+
+def _old_versions(root: Path, config: dict) -> tuple:
+    """Rename versions of the project's own skills that have names of the earlier format. Returns (renamed, left to do by hand)."""
+    renamed, left, ours = [], [], {*USER_SKILLS, *(n.split("/")[1] for n in config.get("installed", {}) if n.startswith("skill-sources/"))}
+    used = [v for variants in config.get("hosts", {}).values() for v in variants if v in registry.FORMERLY]
+    for skill in sorted(p for p in (root / ".agents/skill-sources").glob("*") if p.is_dir() and p.name not in ours):
+        for old in dict.fromkeys([*used, *registry.FORMERLY]):
+            path, new = skill / f"{old}.md", skill / f"{registry.FORMERLY[old]}.md"
+            if path.is_file() and new.exists():
+                left.append(f"{path.relative_to(root).as_posix()}: {new.name} now serves these models. Move over what it lacks, then delete the file")
+            elif path.is_file():
+                path.rename(new)
+                renamed.append(f"{new.relative_to(root).as_posix()} (was {path.name})")
+    return renamed, left
 
 
 def check_target(root: Path) -> None:
@@ -188,6 +245,14 @@ def check_target(root: Path) -> None:
     agents, claude = root / "AGENTS.md", root / "CLAUDE.md"
     if (root / ".agents/agent-docs.json").is_file():
         sync.manifest(root)
+    elif (root / ".agents/tools/sync.py").is_file():
+        raise SystemExit(f"{root / '.agents'} has the tools of this format but no agent-docs.json. Restore that file from git, "
+                         "or move .agents/tools away if it is a leftover")
+    for skill in sorted((root / ".agents/skill-sources").glob("*")):
+        old = [f"{name}.md to {new}.md" for name, new in registry.FORMERLY.items() if (skill / f"{name}.md").is_file() and not (skill / f"{new}.md").exists()]
+        if old and root.resolve() not in skill.resolve().parents:
+            raise SystemExit(f"{skill} is a link out of this project, and its versions have names of an earlier format. "
+                             f"Rename them there first: {', '.join(old)}. If two get the same name, keep the better one")
     for path in (agents, claude):
         if path.is_file():
             sync.read(path)
@@ -214,16 +279,16 @@ def save_copies(root: Path) -> str:
 
 
 def installed_hosts(root: Path) -> dict:
-    """The hosts and variants of an earlier install, without those that this repository no longer has."""
+    """The hosts of an earlier install with today's names of their variants."""
     if not (root / ".agents/agent-docs.json").is_file():
         return {}
-    old = {h: [v for v in variants if v in registry.VARIANTS]
+    old = {h: list(dict.fromkeys(filter(None, map(registry.current, variants))))
            for h, variants in sync.manifest(root).get("hosts", {}).items() if h in sync.HOSTS}
     return {h: variants for h, variants in old.items() if variants}
 
 
-def install(root: Path, hosts: dict, user: bool = False) -> tuple:
-    """Install or refresh. Returns (written, kept, problems).
+def install(root: Path, hosts: dict, user: bool = False, place: dict = {}) -> tuple:
+    """Install or refresh. Returns (written, kept, problems). place: model id -> variant, chosen by hand.
 
     Files that came from here and are unchanged since are refreshed. Anything
     else that already exists is kept and reported.
@@ -234,62 +299,66 @@ def install(root: Path, hosts: dict, user: bool = False) -> tuple:
         check_target(root)
     config = sync.manifest(root) if manifest.is_file() else {}
     gone = sorted({n for h, v in config.get("hosts", {}).items() for n in ([h] if h not in sync.HOSTS else v)
-                   if n not in sync.HOSTS and n not in registry.VARIANTS})
-    merged = {h: [v for v in old if v in registry.VARIANTS] for h, old in config.get("hosts", {}).items() if h in sync.HOSTS}
-    merged = {h: v for h, v in merged.items() if v}
+                   if n not in sync.HOSTS and not registry.current(n)})
+    upgrade = manifest.is_file() and "registry" not in config
+    left = _old_notes(root, config) if upgrade else []
+    written, more = _old_versions(root, config)
+    left += more
+    merged = installed_hosts(root)
     for host, variants in hosts.items():
-        merged[host] = [*variants, *(v for v in merged.get(host, []) if v not in variants)]
+        merged[host] = list(dict.fromkeys([*variants, *merged.get(host, [])]))
     order = [v for host in merged.values() for v in host]
     variants = sorted(set(order), key=list(registry.VARIANTS).index)
     installed, created = config.get("installed", {}), config.get("created", {})
-    written, kept = [], []
+    kept = []
 
-    for name, text in _sources(variants, USER_SKILLS if user else PROJECT_SKILLS).items():
+    sources = _sources(variants, user)
+    for name, text in sources.items():
         path = base / name
         if path.is_file() and sync.read(path) != text and installed.get(name) != digest(path.read_bytes()):
-            kept.append(f".agents/{name}")
-            continue
+            if not (upgrade and name.startswith(("tools/", "format/"))):
+                kept.append(f".agents/{name}")
+                continue
+            # an earlier tool cannot read what is written below, and an earlier format contradicts the skills
+            left.append(_aside(path, root, "it was changed here and is replaced. Move over what you still need"))
         if not path.is_file() or sync.read(path) != text:
             path.parent.mkdir(parents=True, exist_ok=True)
             sync.write(path, text)
             written.append(f".agents/{name}")
         installed[name] = digest(text)
+    for name in [n for n in installed if n not in sources]:     # came from here once, and is not needed any more
+        path, known = base / name, installed.pop(name)
+        if path.is_file() and digest(path.read_bytes()) == known:
+            path.unlink()
+            sync._prune(path.parent, root)
+            written.append(f".agents/{name} (removed)")
+        elif path.is_file():
+            left.append(_aside(path, root, "it was changed here and is not used any more. Move over what you still need"))
 
-    if not user:
-        for variant in variants:
-            notes = base / f"models/{variant}.md"
-            if not notes.exists():
-                notes.parent.mkdir(parents=True, exist_ok=True)
-                sync.write(notes, _template(REPO / "variants" / variant / "model-notes.md"))
-                written.append(f".agents/models/{variant}.md")
-                created[f".agents/models/{variant}.md"] = digest(notes.read_bytes())
-        if not (root / "AGENTS.md").exists():
-            text = _template(REPO / "format/AGENTS.template.md").strip() + "\n"
-            sync.write(root / "AGENTS.md", text)
-            written.append("AGENTS.md")
-            created["AGENTS.md"] = digest(text)
+    if not user and not (root / "AGENTS.md").exists():
+        text = re.sub(r"\A> Template\..*?\n\n", "", sync.read(REPO / "format/AGENTS.template.md"), flags=re.S)
+        sync.write(root / "AGENTS.md", text)
+        written.append("AGENTS.md")
+        created["AGENTS.md"] = digest(text)
 
     config.update({
         "source": {"repository": URL, "commit": _commit()},
         "scope": "user" if user else "project",
         "hosts": merged,
-        # the most explicit text; between equals, the one without a vendor's corrections
-        "fallback": max(variants, key=lambda v: (registry.VARIANTS[v]["explicitness"], v.startswith("hosted-"))),
-        "variants": {v: registry.project_entry(v) for v in variants},
+        "grades": registry.GRADES,
+        "registry": registry.table(),
+        "placed": {**placed_here(root), **place},
         "installed": installed,
         "created": created,
         "generated": config.get("generated", {}),
     })
+    for name in ("fallback", "variants"):       # of the earlier format
+        config.pop(name, None)
     manifest.parent.mkdir(parents=True, exist_ok=True)
     sync.write(manifest, json.dumps(config, indent=2, ensure_ascii=False) + "\n")
     changed, problems = sync.sync(root)
-    problems += [f"'{name}' is not in this repository any more; its files stay, and nothing is generated for it" for name in gone]
+    problems += left + [f"'{name}' is not in this repository any more; its files stay, and nothing is generated for it" for name in gone]
     return list(dict.fromkeys(written + changed)), kept, problems
-
-
-def _template(path: Path) -> str:
-    """A template without the note that explains it to the author."""
-    return re.sub(r"\A> Template\..*?\n\n", "", sync.read(path), flags=re.S)
 
 
 def uninstall(root: Path) -> tuple:
@@ -299,8 +368,10 @@ def uninstall(root: Path) -> tuple:
     """
     base = root / ".agents"
     config = sync.manifest(root)
-    docs = {name: sync.read(root / name) for name in ("AGENTS.md", "CLAUDE.md")     # read before anything is deleted
-            if (root / name).is_file() and not (root / name).is_symlink()}
+    docs = {}
+    for name in ("AGENTS.md", "CLAUDE.md"):         # read before anything is deleted; one may be a link to the other
+        if (root / name).is_file() and (root / name).resolve() not in {(root / n).resolve() for n in docs}:
+            docs[name] = sync.read(root / name)
     removed, created = [], config.get("created", {})
     ours = {n.split("/")[1] for n in config["installed"] if n.startswith("skill-sources/")}
     slots = {h["notes"] for h in sync.HOSTS.values()}
@@ -321,6 +392,10 @@ def uninstall(root: Path) -> tuple:
     for name, text in docs.items():
         if not sync.BLOCK.search(text):
             continue
+        linked = (root / name).is_symlink()
+        if linked and root.resolve() not in (root / name).resolve().parents:
+            left.append(f"{name}: a link out of the project; take the marked block out of the file there")
+            continue
         rest = sync.without_block(text)
         if name == "AGENTS.md" and digest(rest) == created.get(name):
             rest = ""
@@ -328,7 +403,7 @@ def uninstall(root: Path) -> tuple:
         elif name == "CLAUDE.md" and rest.strip() and (root / "AGENTS.md").is_file() and "@AGENTS.md" not in rest:
             rest = f"@AGENTS.md\n\n{rest}"
             left.append("CLAUDE.md: your lines, and an import of AGENTS.md")
-        if rest.strip():
+        if rest.strip() or linked:
             sync.write(root / name, rest)
             removed.append(f"{name} (marked block)")
         else:
@@ -336,6 +411,7 @@ def uninstall(root: Path) -> tuple:
             removed.append(name)
     (base / "agent-docs.json").unlink()
     shutil.rmtree(base / "tools/__pycache__", ignore_errors=True)
-    sync._prune(base / "tools", root)
+    for folder in (base / "tools", base):
+        sync._prune(folder, root)
     left += [p.relative_to(root).as_posix() for p in sorted(base.rglob("*")) if p.is_file() and p.relative_to(root).as_posix() not in left]
     return removed, left

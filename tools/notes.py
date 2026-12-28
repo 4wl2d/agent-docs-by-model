@@ -3,6 +3,7 @@
 
     notes.py                 find the running model and print its notes
     notes.py --name          print only the variant name
+    notes.py --pick A B      print which of these versions of a skill the running model should read
     notes.py --model ID      use this model id instead of looking it up
     notes.py --hook          take the model from a hook's JSON on stdin; print nothing without one
 
@@ -30,16 +31,32 @@ def normalise(model: str) -> str:
     name = re.sub(r"^(?:[a-z-]+\.)?anthropic\.", "", name)     # us.anthropic.claude-opus-5-6-v1:0
     name = re.sub(r"(?<=\d)-v\d+(:\d+)?$", "", name)
     name = re.sub(r"[-@]20\d{6}$", "", name)        # claude-haiku-4-5-20251001
+    if name.startswith("claude"):
+        name = re.sub(r"(?<=\d)\.(?=\d)", "-", name)     # claude-4.6-opus, claude-opus-5.6
     return re.sub(EFFORT, "", name) or name
 
 
-def pick_variant(model: str, variants: dict) -> str:
-    """The first variant with a pattern matching the id, else an empty string."""
+def pick_variant(model: str, config: dict) -> str:
+    """The variant of a model id, or an empty string: chosen by hand, else by evidence, else by the name only."""
     name = normalise(model)
-    for variant, entry in variants.items():
-        if any(re.search(pattern, name) for pattern in entry["models"]):
-            return variant
-    return ""
+    return config.get("placed", {}).get(name) or next(
+        (variant for kind in ("models", "by_name") for variant, entry in config["registry"].items()
+         if any(re.search(pattern, name) for pattern in entry[kind])), "")
+
+
+def closest(variant: str, names, config: dict) -> str:
+    """Of the texts that exist, the one for this variant: its own, its grade's, else that of the nearest grade.
+
+    Between two equally near grades the more explicit one is the safer
+    mistake, and a text for all models of a grade is safer than one tuned to
+    another model.
+    """
+    grade = {name: entry["grade"] for name, entry in config["registry"].items()}
+    level = {name: config["grades"].index(grade[name]) for name in grade}
+    if variant in names:
+        return variant
+    return min((n for n in names if n in level), default="",
+               key=lambda n: (abs(level[n] - level[variant]), -level[n], n != grade[n], n.split("-")[0] != variant.split("-")[0]))
 
 
 def open_modes(store: Path) -> list:
@@ -186,55 +203,61 @@ def running_model() -> tuple:
     return host, found[host]
 
 
-def guess(host: str, config: dict, model: str = "") -> str:
-    """The notes to use when the model id is unknown or has no variant here."""
+def guess(host: str, model: str, config: dict) -> str:
+    """The variant to assume when the model id is missing or no pattern knows it."""
     here = config["hosts"].get(host, [])
-    # A model of the same family is closer than another one in the same host.
-    by_need = sorted(config["variants"], key=lambda v: -config["variants"][v]["explicitness"])
-    family = [v for v in [*here, *by_need] if re.search(rf"\b{v.split('-')[0]}\b", model, re.I)]
-    if family or here:
-        return (family or here)[0]
-    # No session id at all: it can only be a host that exports none.
-    known = {name for name, _, _ in HOSTS}
-    silent = [v for name, variants in config["hosts"].items() if name not in known for v in variants]
-    return max(silent, key=lambda v: config["variants"][v]["explicitness"]) if silent and not host else config["fallback"]
+    if here and not model:
+        return here[0]              # the one used most
+    if not here and not host:       # no session id at all: it can only be a host that exports none
+        known = {name for name, _, _ in HOSTS}
+        here = [v for name, variants in config["hosts"].items() if name not in known for v in variants]
+    others = list(config["registry"])[-1]       # the variant for models that nobody has placed
+    level = {name: config["grades"].index(entry["grade"]) for name, entry in config["registry"].items()}
+    most_explicit = max(here, key=level.get, default=others)
+    # an unknown id is no reason for less text than that variant has, but a host with only local models is one for more
+    return others if model and (others in here or level[most_explicit] <= level[others]) else most_explicit
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--model", default="")
     parser.add_argument("--name", action="store_true")
+    parser.add_argument("--pick", nargs="+", metavar="VERSION")
     parser.add_argument("--hook", action="store_true")
     args = parser.parse_args()
 
     root = Path(__file__).resolve().parent.parent       # the .agents folder
     config = json.loads((root / "agent-docs.json").read_text(encoding="utf-8"))
-    host, model = "", args.model
+    model, installed = args.model, list(dict.fromkeys(v for variants in config["hosts"].values() for v in variants))
     if args.hook:
         try:
             event = json.load(sys.stdin)
         except ValueError:
             event = {}
         model = (event.get("model") or event.get("to_model")) if isinstance(event, dict) else ""
-        # say nothing rather than load another model's notes
-        if not isinstance(model, str) or not model or not pick_variant(model, config["variants"]):
+        # say nothing rather than load another model's notes; the last variant is the one for models that nobody has placed
+        if not isinstance(model, str) or not model or (pick_variant(model, config) or list(config["registry"])[-1]) not in installed:
             return 0
+    host = ""
     if not model:
         host, model = running_model()
-    elif not pick_variant(model, config["variants"]):
-        host = running_model()[0]
-    variant = pick_variant(model, config["variants"]) if model else ""
+    variant = pick_variant(model, config) if model else ""
     if not variant:
-        variant = guess(host, config, model)
-        print(f"notes.py: {'no notes for ' + model if model else 'the running model could not be identified'}; "
-              f"using {variant}", file=sys.stderr)
-    if args.name:
-        print(variant)
+        variant = guess(host or running_model()[0], model, config)
+        print(f"notes.py: {model + ' is not in the registry' if model else 'the running model could not be identified'}; using {variant}", file=sys.stderr)
+    if args.pick:
+        print(closest(variant, args.pick, config) or args.pick[-1])
         return 0
-    path = root / "models" / f"{variant}.md"
+    found = closest(variant, installed, config)
+    if found != variant:
+        print(f"notes.py: no notes for {variant} in this project; using those for {found}, the closest", file=sys.stderr)
+    if args.name:
+        print(found)
+        return 0
+    path = root / "models" / f"{found}.md"
     if not path.is_file():
         sys.exit(f"notes.py: {path} is missing" if config.get("scope") != "user" else
-                 "notes.py: only --name works for skills installed in the home folder")
+                 "notes.py: only --name and --pick work for skills installed in the home folder")
     sys.stdout.buffer.write(path.read_bytes())
     return 0
 

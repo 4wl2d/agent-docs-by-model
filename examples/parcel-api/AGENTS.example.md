@@ -10,9 +10,9 @@ Tracks parcels for web shops and mails their customers. TypeScript service on Po
 
 ## Commands
 
-- Tests of one module: `pnpm vitest run src/tracking`
-- Types and lint: `pnpm check` (20 seconds)
-- All tests: `pnpm test` (4 minutes, needs `docker compose up -d db`)
+- Quick check: `pnpm vitest run src/MODULE`. Passes when the last lines show no `failed`.
+- Full check: `pnpm check && pnpm vitest run src/MODULE` for every changed module (20 seconds). Passes when both end without an error.
+- Full check (if the schema or `src/tracking/` changed): `docker compose up -d db && pnpm test` (4 minutes). Passes when it shows no `failed` and no `skipped`.
 
 ## Rules
 
@@ -25,7 +25,7 @@ Tracks parcels for web shops and mails their customers. TypeScript service on Po
 
 - `src/generated/` is written by `pnpm contracts`; a change there is lost on the next run.
 - In this code a "carrier" is a delivery company and a "courier" is a person. Both are tables.
-- `pnpm test` passes without the database, because the database tests are then skipped. Look for "skipped" in the output.
+- `pnpm test` also passes without the database, because the database tests are then skipped.
 
 ## Where to look
 
@@ -36,6 +36,5 @@ Tracks parcels for web shops and mails their customers. TypeScript service on Po
 
 ## Done
 
-- The tests of every changed module and `pnpm check` pass.
-- `pnpm test` passes with no skipped database tests, if the schema or `src/tracking/` changed.
-- The report says what changed, which commands ran with their result, and what was not checked.
+- Every full check that applies has passed.
+- A change that a shop can see has a line in `CHANGELOG.md`.

@@ -6,6 +6,7 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import textwrap
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -29,6 +30,74 @@ def git(folder, *args):
 
 
 class TextIsKept(test_tools.Project):
+    def test_lines_written_into_a_marked_block_move_below_it(self):
+        self.install({"claude-code": ["claude-opus", "claude-haiku"], "codex": ["gpt-astra"]})
+        before = {name: self.read(name) for name in ("AGENTS.md", "CLAUDE.md")}
+        for name, line in (("AGENTS.md", "- Never touch prod."), ("CLAUDE.md", "@docs/release-rules.md")):
+            (self.root / name).write_text(before[name].replace(sync.END, f"{line}\n\nSecond part.\n{sync.END}"))
+        self.assertIn("AGENTS.md (lines written into the marked block move below it): is out of date; run sync.py", self.errors())
+        changed, problems = sync.sync(self.root)
+        self.assertEqual((len(changed), problems), (2, []))
+        for name, line in (("AGENTS.md", "- Never touch prod."), ("CLAUDE.md", "@docs/release-rules.md")):
+            self.assertEqual(self.read(name).count(line), 1)
+            self.assertIn(f"{sync.END}\n\n{line}\n\nSecond part.\n", self.read(name))
+        self.assertEqual(sync.sync(self.root), ([], []))
+        (self.root / "CLAUDE.md").write_text(before["CLAUDE.md"].replace(sync.END, f"- Mine.\n{sync.END}"))
+        install.uninstall(self.root)
+        self.assertEqual(self.read("CLAUDE.md"), "@AGENTS.md\n\n- Mine.\n")
+
+    def test_what_was_added_to_a_generated_line_is_kept(self):
+        self.install({"claude-code": ["claude-opus", "claude-haiku"], "codex": ["gpt-astra"]})
+        text = self.read("CLAUDE.md").replace("skip this section. Your", "skip this section. Never push without asking Dana. Your")
+        text = text.replace(sync.END, f"- Reviews run on Haiku, always in plan mode: `.agents/models/claude-haiku.md`\n{sync.END}")
+        (self.root / "CLAUDE.md").write_text(text)
+        sync.sync(self.root)
+        kept = self.read("CLAUDE.md").split(sync.END)[1]
+        self.assertEqual(kept.strip(), "Never push without asking Dana.\n\n- Reviews run on Haiku, always in plan mode: `.agents/models/claude-haiku.md`")
+        self.assertEqual(sync.sync(self.root), ([], []))
+
+    def test_a_block_that_a_formatter_wrapped_is_written_again_and_nothing_else(self):
+        self.install({"claude-code": ["claude-opus", "claude-haiku"], "codex": ["gpt-astra"]})
+        for name in ("AGENTS.md", "CLAUDE.md"):
+            before = self.read(name)
+            wrapped = sync.BLOCK.sub(lambda block: "\n".join(
+                textwrap.fill(line, 60, break_long_words=False, break_on_hyphens=False, subsequent_indent="  " if line.startswith("- ") else "")
+                for line in block.group(0).splitlines()), before)
+            self.assertNotEqual(wrapped, before)
+            (self.root / name).write_text(wrapped)
+            self.assertEqual(sync.sync(self.root), ([name], []))
+            self.assertEqual(self.read(name), before)
+
+    def test_a_second_block_from_a_merge_is_taken_out(self):
+        self.install({"codex": ["gpt-astra"]})
+        text = self.read("AGENTS.md")
+        block = sync.BLOCK.search(text).group(0)
+        (self.root / "AGENTS.md").write_text(text + "\n" + block.replace(sync.END, f"- Never touch prod.\n{sync.END}") + "\n")
+        both = self.read("AGENTS.md")
+        sync.sync(self.root)
+        self.assertEqual((self.read("AGENTS.md").count(sync.BEGIN), self.read("AGENTS.md").count("- Never touch prod.")), (1, 1))
+        self.assertEqual(sync.sync(self.root), ([], []))
+        (self.root / "AGENTS.md").write_text(both)
+        install.uninstall(self.root)
+        self.assertEqual(self.read("AGENTS.md").count("- Never touch prod."), 1)
+
+    def test_every_line_of_a_block_is_known_as_written_by_the_tool(self):
+        earlier = ["The rules above are the same for every model. How to work with them differs, and is written per model in `.agents/models/`.",
+                   "If notes for your model are not in your context yet, run `python3 .agents/tools/notes.py` once before the first edit. It prints the "
+                   "file for the model that is running. If your system prompt names your exact model id, add `--model ID`.",
+                   "For Claude models only. Your exact model ID is in your system prompt. Read the one matching file before the first edit:",
+                   "- Claude Opus (claude-opus-*): `.agents/models/claude-opus.md`",
+                   "- small hosted models (flash, mini, nano, lite): `.agents/models/hosted-light.md`",
+                   "- any other hosted model: `.agents/models/hosted-standard.md`"]
+        text = f"{sync.BEGIN}\n" + "\n".join(earlier) + f"\n{sync.END}\n"
+        self.assertEqual(sync.added(text), "")
+        for hosts in ({"claude-code": ["claude-opus"]}, {"claude-code": ["claude-opus", "stepwise"]}):
+            self.install(hosts)
+            for name in ("AGENTS.md", "CLAUDE.md"):
+                self.assertEqual(sync.added(sync.BLOCK.search(self.read(name)).group(0)), "")
+        for label in (entry["label"] for entry in registry.VARIANTS.values()):
+            self.assertEqual(sync.added(f"- {label}: `.agents/models/x.md`"), "")
+
     def agents(self, text):
         (self.root / "AGENTS.md").write_text(text)
 
@@ -94,6 +163,7 @@ class TextIsKept(test_tools.Project):
         self.install({"codex": ["gpt-astra"], "claude-code": ["claude-opus"]})
         install.uninstall(self.root)
         self.assertEqual(self.tree(), before)
+        self.assertFalse((self.root / ".agents").exists())
 
     def test_removed_source_keeps_an_edited_generated_file(self):
         self.install({"codex": ["gpt-astra"]})
@@ -130,16 +200,47 @@ class TextIsKept(test_tools.Project):
 
 
 class Links(test_tools.Project):
+    def test_uninstall_takes_the_blocks_out_through_links(self):
+        (self.root / "docs").mkdir()
+        for name, target in (("AGENTS.md", "docs/agents.md"), ("CLAUDE.md", "docs/claude.md")):
+            (self.root / target).write_text("# Ours\n")
+            (self.root / name).symlink_to(target)
+        self.install({"claude-code": ["claude-opus"]})
+        self.assertIn("agent-docs:begin", self.read("docs/claude.md"))
+        _, left = install.uninstall(self.root)
+        self.assertEqual((self.read("docs/agents.md"), self.read("docs/claude.md")), ("# Ours\n", "@AGENTS.md\n\n# Ours\n"))
+        self.assertTrue((self.root / "AGENTS.md").is_symlink() and (self.root / "CLAUDE.md").is_symlink())
+        self.assertEqual(left, ["CLAUDE.md: your lines, and an import of AGENTS.md"])
+
+    def test_uninstall_where_one_doc_is_a_link_to_the_other(self):
+        (self.root / "AGENTS.md").write_text("# Ours\n")
+        (self.root / "CLAUDE.md").symlink_to("AGENTS.md")
+        self.install({"claude-code": ["claude-opus"]})
+        self.assertEqual(install.uninstall(self.root)[1], [])
+        self.assertEqual(self.read("AGENTS.md"), "# Ours\n")
+        self.assertTrue((self.root / "CLAUDE.md").is_symlink())
+
+    def test_versions_with_earlier_names_in_a_linked_folder_stop_the_install(self):
+        shared = self.root.parent / "shared/tag-release"
+        shared.mkdir(parents=True)
+        (shared / "grok.md").write_text("x")
+        (self.root / ".agents/skill-sources").mkdir(parents=True)
+        (self.root / ".agents/skill-sources/tag-release").symlink_to(shared)
+        with self.assertRaisesRegex(SystemExit, "grok.md to stepwise.md"):
+            self.install({"grok": ["stepwise"]})
+        self.assertEqual([p.name for p in shared.iterdir()], ["grok.md"])
+        self.assertFalse((self.root / "AGENTS.md").exists())
+
     def test_two_hosts_that_share_one_real_folder_get_a_router(self):
         (self.root / ".agents/skills").mkdir(parents=True)
         (self.root / ".claude").mkdir()
         (self.root / ".claude/skills").symlink_to("../.agents/skills")
-        self.install({"claude-code": ["claude-sonnet"], "codex": ["gpt-astra"]})
+        self.install({"claude-code": ["claude-haiku"], "codex": ["gpt-astra"]})
         test_tools.fill(self.root)
         self.assertEqual(self.errors(), [])
         router = self.read(".claude/skills/write-agent-docs/SKILL.md")
-        self.assertIn("versions/claude-sonnet.md", router)
-        self.assertIn("versions/gpt-astra.md", router)
+        self.assertIn("versions/stepwise.md", router)
+        self.assertIn("versions/outcome.md", router)
         install.uninstall(self.root)
         self.assertTrue((self.root / ".claude/skills").is_symlink())
         self.assertFalse((self.root / ".agents/agent-docs.json").exists())
@@ -158,8 +259,6 @@ class Links(test_tools.Project):
         link = self.root / ".claude/skills/tag-release"
         link.symlink_to("../../.agents/skills/tag-release")
         test_tools.InstallTest.own_skill(self)
-        source = self.root / ".agents/skill-sources/tag-release"
-        (source / "claude-opus.md").write_text((source / "gpt-astra.md").read_text())
         _, problems = sync.sync(self.root)
         self.assertEqual(len(problems), 1)
         self.assertIn(".claude/skills/tag-release is a link", problems[0])
@@ -220,17 +319,17 @@ class Manifest(test_tools.Project):
         self.assertTrue(path.read_text().startswith("<<<<<<<"))
 
     def test_missing_notes_are_reported_for_every_host(self):
-        self.install({"grok": ["grok"], "kimi": ["kimi"]})
+        self.install({"grok": ["stepwise"], "kimi": ["scripted"]})
         test_tools.fill(self.root)
-        (self.root / ".agents/models/grok.md").unlink()
-        self.assertTrue(any(".agents/models/grok.md: missing" in e for e in self.errors()))
+        (self.root / ".agents/models/scripted.md").unlink()
+        self.assertTrue(any(".agents/models/scripted.md: missing" in e for e in self.errors()))
 
     def test_user_install_can_be_checked(self):
         self.install({"codex": ["gpt-astra"]}, user=True)
         self.assertEqual(self.errors(), [])
         run = subprocess.run([sys.executable, str(self.root / ".agents/tools/notes.py"), "--model", "gpt-6.3-astra"],
                              capture_output=True, text=True)
-        self.assertIn("only --name works", run.stderr)
+        self.assertIn("only --name and --pick work", run.stderr)
 
 
 class Wording(test_tools.Project):
@@ -239,19 +338,11 @@ class Wording(test_tools.Project):
         sync.sync(self.root)
         return check.check_project(self.root).warnings
 
-    def test_no_false_command_warnings_in_any_template(self):
+    def test_no_warning_about_the_installed_files(self):
         self.install({host: list(registry.VARIANTS) for host in sync.HOSTS})
         test_tools.fill(self.root)
-        found = self.warnings("# App\n\n## Commands\n\n- Test: `make test`\n\n## Done\n\n- Tests pass.\n")
-        self.assertEqual([w for w in found if "names the command" in w], [])
-
-    def test_output_is_not_a_command(self):
-        self.install({"codex": ["gpt-astra"]})
-        test_tools.fill(self.root)
-        notes = self.root / ".agents/models/gpt-astra.md"
-        notes.write_text("## Check\n\nRun `make test`. It passes when the last line says `all tests passed`.\nThen run `make lint all`.\n")
-        found = self.warnings("# App\n\n## Commands\n\n- Test: `make test`\n\n## Done\n\n- Tests pass.\n")
-        self.assertEqual([w.split("'")[1] for w in found if "names the command" in w], ["make lint"])
+        found = self.warnings("# App\n\n## Commands\n\n- Full check: `make test`. Passes when it ends with `OK`.\n\n## Done\n\n- The full check passes.\n")
+        self.assertEqual(found, [])
 
     def test_empty_sections_persona_and_repeats(self):
         self.install({"claude-code": ["claude-opus"]})
@@ -276,13 +367,11 @@ class Wording(test_tools.Project):
         self.assertEqual(len(found()), 3)
         self.assertTrue(any("1 line(s) say what AGENTS.md says" in w for w in found()))
 
-    def test_rules_and_notes_are_counted_together(self):
-        self.install({"codex": ["gpt-astra"]})
-        test_tools.fill(self.root)
-        notes = self.root / ".agents/models/gpt-astra.md"
-        notes.write_text("## Notes\n\n" + "- one\n" * 20)
+    def test_number_of_rules(self):
         core = "# App\n\n## Rules\n\n" + "- rule\n" * 18 + "\n## Commands\n\n- `make`\n\n## Done\n\n- Done.\n"
-        self.assertTrue(any("38 rules at once" in w for w in self.warnings(core)))
+        self.install({"codex": ["gpt-astra"]})
+        self.assertTrue(any("18 rules; the target is 15" in w for w in self.warnings(core)))
+        self.assertFalse(any("rules; the target" in w for w in self.warnings(core.replace("- rule\n" * 18, "- rule\n" * 15))))
 
     def test_claude_file_without_claude_among_the_hosts(self):
         (self.root / "CLAUDE.md").write_text("- Use plan mode.\n")
@@ -362,10 +451,9 @@ class Wording(test_tools.Project):
         test_tools.fill(self.root)
         source = self.root / ".agents/skill-sources/tag-release"
         source.mkdir()
-        (source / "contract.md").write_text("# Contract\n")
 
         def versions(head, other=None):
-            for name, text in (("gpt-astra", head), ("gpt-luna", other or head)):
+            for name, text in (("outcome", head), ("stepwise", other or head)):
                 (source / f"{name}.md").write_text(f"---\nname: tag-release\n{text}\n---\n\nRun it.\n")
             sync.sync(self.root)
             return self.read(".agents/skills/tag-release/SKILL.md"), check.check_project(self.root)
@@ -386,6 +474,38 @@ class Wording(test_tools.Project):
 
 
 class CommandLine(test_tools.CommandLineTest):
+    def sessions(self, *models):
+        """Claude Code sessions of these models in the project."""
+        for number, model in enumerate(models):
+            stores.write(self.root.parent / f".claude/projects/app/c{number}.jsonl", [stores.claude_line(model, self.root)])
+
+    def test_a_host_named_by_hand_leaves_the_others(self):
+        self.sessions("claude-opus-5-6")
+        (self.root.parent / ".local/share/opencode").mkdir(parents=True)
+        self.assertIn("add --variant opencode=VARIANT to install", self.run_tool("plan")[1])
+        self.assertEqual(self.run_tool("install", "--variant", "opencode=scripted")[0], 0)
+        self.assertEqual(json.loads(self.read(".agents/agent-docs.json"))["hosts"], {"claude-code": ["claude-opus"], "opencode": ["scripted"]})
+        tool = self.root / ".agents/tools/notes.py"
+        self.assertEqual(self.run_tool("--name", "--model", "mistral-small", script=tool)[1], "scripted\n")     # no pattern knows it, but the host says enough
+
+    def test_a_model_placed_by_hand_stays_there(self):
+        self.sessions("claude-opus-5-6", "my-coder")
+        self.assertIn("add --place my-coder=scripted to install", self.run_tool("plan")[1])
+        self.assertNotEqual(self.run_tool("install", "--place", "my-coder")[0], 0)
+        self.assertEqual(self.run_tool("install", "--place", "Ollama/My-Coder=scripted")[0], 0)
+        for _ in range(2):
+            config = json.loads(self.read(".agents/agent-docs.json"))
+            self.assertEqual((sorted(config["hosts"]["claude-code"]), config["placed"]), (["claude-opus", "scripted"], {"my-coder": "scripted"}))
+            self.assertEqual(self.run_tool("--name", "--model", "my-coder", script=self.root / ".agents/tools/notes.py")[1], "scripted\n")
+            self.assertEqual(self.run_tool("install")[0], 0)        # a refresh keeps it
+        self.assertNotIn("placed by name only", self.run_tool("plan")[1])
+
+    def test_tools_without_a_manifest_stop_the_install(self):
+        self.install({"codex": ["gpt-astra"]})
+        (self.root / ".agents/agent-docs.json").unlink()
+        code, _, err = self.run_tool("install", "--variant", "codex=gpt-astra")
+        self.assertEqual((code != 0, "Restore that file from git" in err), (True, True), err)
+
     """Only the cases below; the inherited ones run in test_tools."""
 
     def test_scope(self):
@@ -441,9 +561,9 @@ class CommandLine(test_tools.CommandLineTest):
         self.assertIn("--variant codex=gpt-astra", out)
 
     def test_model_without_notes_uses_its_hosts_notes(self):
-        self.install({"claude-code": ["claude-opus", "claude-haiku"], "kimi": ["kimi", "hosted-light"]})
+        self.install({"claude-code": ["claude-opus", "claude-haiku"], "kimi": ["outcome", "scripted"]})
         tool, env = self.root / ".agents/tools/notes.py", {"CLAUDE_CODE_SESSION_ID": "unknown"}
-        self.assertEqual(self.run_tool("--name", "--model", "claude-sonnet-5-6", script=tool, env=env)[1], "claude-opus\n")
+        self.assertEqual(self.run_tool("--name", "--model", "claude-sonnet-5-6", script=tool, env=env)[1], "outcome\n")
         for event in ('{"model":"claude-sonnet-5-6"}', '["x"]', '{"model": 5}', "no json"):
             self.assertEqual(self.run_tool("--hook", script=tool, stdin=event)[:2], (0, ""))
 
@@ -596,7 +716,7 @@ class LinesOfTheOldDocs(test_tools.Project):
         old = "```npm run a```\n\n- Ask the owner before a release.\n\n````md\n```\nnpm run b\n```\n````\n\n```bash\nnpm run deploy \\\n  --all\n```\n"
         new = "- `npm run a`\n- Before a release, ask the owner.\n- `npm run b`\n"
         found = self.lost(old, new)
-        self.assertEqual([f for f in found if "npm" in f or "owner" in f], ["CLAUDE.md: npm run deploy    --all"])
+        self.assertEqual([f for f in found if "npm" in f or "owner" in f], ["CLAUDE.md: npm run deploy --all"])
 
     def test_continued_command_on_one_line(self):
         self.assertEqual(self.lost("```bash\nnpm run deploy \\\n  --all\n```\n", "- Deploy: `npm run deploy --all`\n"), [])
@@ -675,7 +795,6 @@ class SkillsOfOtherHosts(test_tools.Project):
     def convert(self):
         source = self.root / ".agents/skill-sources/tag-release"
         source.mkdir(parents=True)
-        (source / "contract.md").write_text("# Contract\n")
 
     def test_plan_marks_the_folder(self):
         def own(*hosts):
@@ -705,7 +824,7 @@ class SkillsOfOtherHosts(test_tools.Project):
         link.symlink_to("../../.codex/skills/tag-release")
         self.install({"codex": ["gpt-luna"]})
         self.convert()
-        (self.root / ".agents/skill-sources/tag-release/gpt-luna.md").write_text('---\nname: tag-release\ndescription: "Tag a release."\n---\n\nRun `make tag`.\n')
+        (self.root / ".agents/skill-sources/tag-release/stepwise.md").write_text('---\nname: tag-release\ndescription: "Tag a release."\n---\n\nRun `make tag`.\n')
         shutil.rmtree(old)
         sync.sync(self.root)
         found = [e for e in self.errors() if "leads nowhere" in e]

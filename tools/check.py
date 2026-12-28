@@ -7,6 +7,8 @@ The limits come from what hosts load, cut or refuse (see format/docs.md and
 format/skills.md, "Limits"). Python 3.9+, no packages.
 """
 import argparse
+import itertools
+import json
 import os
 import re
 import subprocess
@@ -17,14 +19,14 @@ sys.dont_write_bytecode = True      # leave no __pycache__ in the project
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sync  # noqa: E402
 
-CORE_LINES, CORE_CHARS, CORE_RULES = 150, 12_000, 20
-ALL_RULES = 35                  # the root file's rules and one model's notes, which load together
-NOTES_LINES, NOTES_CHARS = 60, 6_000
+CORE_LINES, CORE_CHARS = 150, 12_000
+CORE_RULES = 15
+ITEM = re.compile(r"\s{0,3}(?:[-*]|\d+\.)\s")
+NOTES_RULES, NOTES_CHARS = 12, 3_000        # they load together with the rules of AGENTS.md
 CHAIN_BYTES = 32_768            # Codex reads no more than this over all AGENTS.md files
 SKILL_BYTES, DESCRIPTION_CHARS, NAME_CHARS = 8_000, 250, 64
 PORTABLE_KEYS = {"name", "description", "license", "compatibility", "metadata", "allowed-tools",
                  "disable-model-invocation"}
-EVERYWHERE = {"git", "gh", "python3", "ls", "cat", "tail", "head", "grep", "rg"}     # not a project's own commands
 SKIP_DIRS = {".git", "node_modules", "build", "dist", "target", "vendor", ".venv", "venv", "Pods"}
 
 # A slot has a letter right after the braces; `{{ value }}` and `${{ value }}` belong to template languages.
@@ -47,6 +49,9 @@ LOCAL_TRAPS = [
     (re.compile(r"reasoning (effort|strength)\s*:", re.I), "cancels the configured effort on Muse Glimmer 1.5"),
     (re.compile(r"<\||<image>|<video>|</?tool_call>|<function=|</?think>"), "is control text in a local model's chat template"),
 ]
+NO_CHECK = "No check command yet."
+NO_VERSION = "no version for your model"        # what a version says that only sends its reader away
+RISKY = re.compile(r"(?:^|[-_:.])(deploy|publish|release|send|migrate|purge|delete|remove|drop|reset|wipe|destroy|truncate|rollback)(?:$|[-_:.])", re.I)
 HOST_TOOLS = re.compile(r"\b(apply_patch|str_replace|search_replace|run_terminal_cmd|exec_command)\b")
 
 
@@ -114,13 +119,34 @@ def check_style(report: Report, where: str, prose: str) -> None:
 
 def count_rules(text: str, everywhere: bool = False) -> int:
     """List items in the sections that hold rules, or in the whole text."""
-    total, inside = 0, everywhere
-    for line in text.splitlines():
-        if line.startswith("#"):
-            inside = everywhere or bool(re.search(r"\b(ask first|rules?|traps?)\b", line, re.I))
-        elif inside and re.match(r"\s{0,3}([-*]|\d+\.)\s", line):
+    total, level = 0, 0         # the level of the heading that began such a section
+    for line in re.sub(r"^```.*?^```", "", text, flags=re.S | re.M).splitlines():
+        heading = re.match(r"(#+) ", line)
+        if heading and (not level or len(heading.group(1)) <= level):
+            level = len(heading.group(1)) if re.search(r"\b(ask first|rules?|traps?)\b", line, re.I) else 0
+        elif (level or everywhere) and ITEM.match(line):
             total += 1
     return total
+
+
+def list_items(text: str) -> list:
+    """Each list item with its continuation lines and the code block below it."""
+    items, open_item, fence = [], False, False
+    for line in text.splitlines():
+        if ITEM.match(line) and not fence:
+            items.append(line)
+            open_item = True
+        elif open_item and (fence or not line.strip() or line[0].isspace() or line.startswith("```")
+                            or (items[-1].split("\n")[-1].strip() and not line.startswith("#"))):
+            items[-1] += "\n" + line
+        else:
+            open_item = False
+        fence ^= line.lstrip().startswith("```")
+    return items
+
+
+def indent(text: str) -> int:
+    return len(text) - len(text.lstrip())
 
 
 def empty_sections(text: str) -> list:
@@ -135,6 +161,16 @@ def empty_sections(text: str) -> list:
     return out
 
 
+def section(text: str, heading: str) -> str:
+    match = re.search(rf"^## {heading}\b[^\n]*\n(.*?)(?=^## |\Z)", text, re.S | re.M)
+    return match.group(1) if match else ""
+
+
+def may_be_local(variant: str) -> bool:
+    """Local models are in these two grades."""
+    return variant in ("stepwise", "scripted")
+
+
 def check_markers(report: Report, where: str, own: str) -> None:
     """`own` is the text without the generated block."""
     if re.search(rf"^({sync.BEGIN}|{sync.END})$", own, re.M):
@@ -147,8 +183,7 @@ def check_paths(report: Report, root: Path, where: str, text: str) -> None:
     for target in re.findall(r"\]\((?!https?:|mailto:|#)([^)\s#]+)", text):
         if not (base / target).exists() and not (root / target).exists():
             report.error(where, f"link to a missing file: {target}")
-    look = re.search(r"^## Where to look\s*\n(.*?)(?=^## |\Z)", text, re.S | re.M)
-    for target in re.findall(r"`([\w.@-]+(?:/[\w.@-]+)*/?)`", look.group(1) if look else ""):
+    for target in re.findall(r"`([\w.@-]+(?:/[\w.@-]+)*/?)`", section(text, "Where to look")):
         if ("/" in target or "." in target) and not (root / target).exists() and not (base / target).exists():
             report.error(where, f"'Where to look' names a missing file: {target}")
 
@@ -163,7 +198,33 @@ def nested_docs(root: Path) -> list:
     return sorted(found)
 
 
-def check_core(report: Report, root: Path, local: bool) -> None:
+def code_and_text(text: str):
+    """(language of the code block, line) for each line, None outside of blocks. Continued lines are joined."""
+    fence, language = "", None
+    for line in map(str.strip, re.sub(r"\s*\\\n\s*", " ", text).splitlines()):
+        mark = re.match(r"(`{3,}|~{3,})([^`]*)$", line)
+        if mark and not fence:
+            fence, language = mark[1], mark[2].strip()
+        elif fence and re.fullmatch(rf"{fence[0]}{{{len(fence)},}}", line):
+            fence, language = "", None
+        else:
+            yield language, line
+
+
+def risky_commands(root: Path) -> list:
+    """Scripts and targets whose name says that they change data or reach other people."""
+    names = [p.name for folder in ("scripts", "script", "bin", "tools") for p in sorted((root / folder).glob("*")) if p.is_file()]
+    for file in ("Makefile", "makefile", "GNUmakefile", "justfile"):
+        if (root / file).is_file():
+            names += re.findall(r"^([\w.-]+)[^\n:=]*:(?!=)", (root / file).read_text(encoding="utf-8", errors="replace"), re.M)
+    try:
+        names += json.loads((root / "package.json").read_text(encoding="utf-8")).get("scripts", {})
+    except (OSError, ValueError, AttributeError, TypeError):
+        pass        # none, or not one that this check understands
+    return [name for name in dict.fromkeys(names) if RISKY.search(name)]
+
+
+def check_core(report: Report, root: Path, config: dict) -> None:
     path = root / "AGENTS.md"
     if not path.is_file():
         return report.error("AGENTS.md", "missing")
@@ -175,7 +236,8 @@ def check_core(report: Report, root: Path, local: bool) -> None:
     elif lines > CORE_LINES or len(own) > CORE_CHARS:
         report.warn("AGENTS.md", f"{lines} lines and {len(own)} characters; the target is {CORE_LINES} and {CORE_CHARS}")
     if count_rules(own) > CORE_RULES:
-        report.warn("AGENTS.md", f"{count_rules(own)} rules; past about {CORE_RULES} models start to drop some")
+        report.warn("AGENTS.md", f"{count_rules(own)} rules; the target is {CORE_RULES}, because past it models start to drop some. "
+                                 "Tell the user; do not delete a rule because of this line")
     for heading in ("Commands", "Done"):
         if not re.search(rf"^## {heading}\b", own, re.M):
             report.error("AGENTS.md", f"no '## {heading}' section")
@@ -184,14 +246,24 @@ def check_core(report: Report, root: Path, local: bool) -> None:
     for heading in empty_sections(own):
         if heading not in ("Commands", "Done"):
             report.warn("AGENTS.md", f"'{heading}' is empty; delete the heading")
-    commands = [line for line in own.partition("\n## Commands")[2].partition("\n## ")[0].splitlines()
-                if re.match(r"\s*[-*] ", line) and "`" in line]
+    items = list_items(section(own, "Commands"))
+    commands = [item for item in items if "`" in item]
     if commands and all("not run" in line for line in commands):
         report.warn("AGENTS.md", "every command is marked 'not run'; run the tests once, which is part of writing these docs")
+    full = [item + "".join(itertools.takewhile(lambda sub: indent(sub) > indent(item), items[n + 1:]))
+            for n, item in enumerate(items) if re.match(r"[\W\d]*Full check\b", item) and "`" in item]
+    if not full and NO_CHECK not in " ".join(section(own, "Commands").split()):
+        report.error("AGENTS.md", f"no line under '## Commands' starts with 'Full check', where the notes send the model; if there is no check, write '{NO_CHECK}'")
+    if any("passes when" not in " ".join(item.lower().split()) for item in full):
+        report.error("AGENTS.md", "the line 'Full check' does not say 'Passes when' and what the output shows then")
+    risky = [name for name in risky_commands(root) if not re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", own)]
+    if risky:
+        report.warn("AGENTS.md", f"does not name {', '.join(f'`{name}`' for name in risky[:5])}{' and others' if len(risky) > 5 else ''}. Open each one. "
+                                 "If it changes data or reaches other people, name it with its effect under 'Ask first'; otherwise say in the report why not")
     if not sync.BLOCK.search(text):
         report.error("AGENTS.md", "no model-notes block; run sync.py")
     check_markers(report, "AGENTS.md", own)
-    check_wording(report, "AGENTS.md", own, local)
+    check_wording(report, "AGENTS.md", own, any(may_be_local(v) for v in sync.installed(config)))
     check_paths(report, root, "AGENTS.md", own)
 
     chain = len(text.encode())
@@ -209,32 +281,20 @@ def check_core(report: Report, root: Path, local: bool) -> None:
             report.warn("AGENTS.md", f"does not mention {name}; Kent and Codex sessions at the root never load it")
 
 
-def check_notes(report: Report, root: Path, config: dict, local: bool) -> None:
-    core = sync.without_block(sync.read(root / "AGENTS.md")) if (root / "AGENTS.md").is_file() else ""
+def check_notes(report: Report, root: Path, config: dict) -> None:
     for path in sorted((root / ".agents/models").glob("*.md")):
-        if path.stem not in config["variants"]:
-            report.warn(path.relative_to(root).as_posix(), "no model is sent here; add it with 'agent_docs.py install --variant HOST=VARIANT'")
-    for variant in config["variants"]:
+        if path.stem not in sync.installed(config):
+            report.warn(path.relative_to(root).as_posix(), "no model is sent here; delete it, after moving what it says about the project to AGENTS.md")
+    for variant in sync.installed(config):
         where = f".agents/models/{variant}.md"
-        path = root / where
-        if not path.is_file():
-            report.error(where, "missing")
+        if not (root / where).is_file():
+            report.error(where, "missing; run install again")
             continue
-        text = sync.read(path)
-        rules = count_rules(core) + count_rules(text, everywhere=True)
-        if count_rules(core) <= CORE_RULES and rules > ALL_RULES:
-            report.warn(where, f"with AGENTS.md this model gets {rules} rules at once; the target is {ALL_RULES}")
-        for heading in empty_sections(text):
-            report.warn(where, f"'{heading}' is empty; delete the heading")
-        if len(text.splitlines()) > NOTES_LINES or len(text) > NOTES_CHARS:
-            report.warn(where, f"{len(text.splitlines())} lines and {len(text)} characters; the target is {NOTES_LINES} and {NOTES_CHARS}")
-        check_wording(report, where, text, config["variants"][variant]["local"])
-        for span in re.finditer(r"`([^`\n]+)`", text):
-            command = re.match(r"(?:\./)?[a-z][\w./-]* [\w./:-]+", span.group(1))
-            output = re.search(r"\b(prints?|says?|shows?|reads?|reports?|contains?|ends? with|when it)\W*$", text[:span.start()][-40:])
-            command = command.group(0) if command and not output else ""
-            if command and command.split()[0] not in EVERYWHERE and command not in core:
-                report.warn(where, f"names the command '{command}', which AGENTS.md does not have; keep commands there too")
+        text = sync.read(root / where)
+        if count_rules(text, everywhere=True) > NOTES_RULES or len(text) > NOTES_CHARS:
+            report.warn(where, f"{count_rules(text, everywhere=True)} rules and {len(text)} characters; the target is {NOTES_RULES} and {NOTES_CHARS}, "
+                               "because every session loads them")
+        check_wording(report, where, text, may_be_local(variant))
 
 
 def check_claude(report: Report, root: Path, config: dict) -> None:
@@ -302,22 +362,44 @@ def check_skill_text(report: Report, where: str, folder: str, text: str, local: 
     check_wording(report, where, text, local)
 
 
+def commands_in(text: str) -> list:
+    """Paths, and commands with an argument, in code spans and shell blocks, without the ones that hold a placeholder."""
+    spans = []
+    for language, line in code_and_text(text):
+        if language is None:
+            spans += re.findall(r"`([^`]+)`", line)
+        elif language in ("bash", "sh", "shell", "zsh") or language == "console" and line.startswith("$ "):
+            spans.append(re.sub(r"\s+#.*|^\$ ", "", line).strip())
+    return [c for c in dict.fromkeys(spans) if re.match(r"(?:\./)?[a-z][\w./-]* \S|[\w.-]+/[\w./-]*$", c)
+            and not re.search(r"(?!HEAD\b)\b[A-Z][A-Z_-]{2,}|<\w", c)]
+
+
+def check_versions_agree(report: Report, where: str, texts: dict, scripts: str) -> None:
+    """The first version is the reference: the others may say it in another form, but not leave a command out."""
+    reference, *others = texts
+    for name in others:
+        whole = " ".join(re.sub(r"\\\n", " ", f"{texts[name]}\n{scripts}").split())
+        gone = [c for c in commands_in(texts[reference]) if not re.search(re.escape(" ".join(c.split())) + r"(?![\w-])", whole)]
+        if gone and NO_VERSION not in texts[name]:
+            report.warn(f"{where}/{name}.md", f"does not have {', '.join(f'`{c}`' for c in gone[:3])}, which {reference}.md has; add it unless a script or another step does the same")
+
+
 def check_skills(report: Report, root: Path, config: dict) -> None:
     sources = root / ".agents/skill-sources"
     ours = {name.split("/")[1] for name in config.get("installed", {}) if name.startswith("skill-sources/")}
     core = sync.read(root / "AGENTS.md") if (root / "AGENTS.md").is_file() else ""
     for source in sorted(p for p in sources.glob("*") if p.is_dir()):
         where = source.relative_to(root).as_posix()
-        if not (source / "contract.md").is_file():
-            report.error(where, "no contract.md")
-        present = [v for v in config["variants"] if (source / f"{v}.md").is_file()]
-        for variant in present:
-            text = sync.read(source / f"{variant}.md")
-            check_skill_text(report, f"{where}/{variant}.md", source.name, text, config["variants"][variant]["local"])
+        texts = {v: sync.read(source / f"{v}.md") for v in by_grade(config) if (source / f"{v}.md").is_file()}
+        for version, text in texts.items():
+            check_skill_text(report, f"{where}/{version}.md", source.name, text, may_be_local(version))
             for target in sorted(set(re.findall(r"`((?:scripts|references|assets)/[\w./-]+)`", text))):
                 if not (source / target).exists() and not (root / target).exists():
-                    report.error(f"{where}/{variant}.md", f"names a missing file: {target}")
-        shared = {v: sync.other_keys(sync.split_frontmatter(sync.read(source / f"{v}.md"))[0]) for v in present}
+                    report.error(f"{where}/{version}.md", f"names a missing file: {target}")
+        if texts and source.name not in ours:       # those from the repository are compared there
+            scripts = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in sorted((source / "scripts").rglob("*")) if p.is_file())
+            check_versions_agree(report, where, texts, scripts)
+        shared = {v: sync.other_keys(sync.split_frontmatter(text)[0]) for v, text in texts.items()}
         if len(set(shared.values())) > 1:
             report.error(where, "the versions differ in frontmatter other than the description; hosts then apply different limits")
         if source.name not in ours and f"`{source.name}`" not in core:
@@ -326,17 +408,23 @@ def check_skills(report: Report, root: Path, config: dict) -> None:
                                      "because Codex shows a model only the names of skills")
         for path in sorted(source.rglob("*")):
             inner = path.relative_to(source)
-            if path.is_file() and inner.parts[0] not in sync.COPIED and inner.as_posix() not in (
-                    "contract.md", *(f"{v}.md" for v in config["variants"])):
+            if not path.is_file() or inner.parts[0] in sync.COPIED or inner.as_posix() in [f"{v}.md" for v in config["registry"]]:
+                continue
+            if len(inner.parts) == 1 and path.suffix == ".md":
+                report.warn(f"{where}/{inner}", "is not named after a grade or a model, so nobody reads it; move what the versions lack into them, then delete it")
+            else:
                 report.warn(f"{where}/{inner}", "is not copied to the hosts; move it to scripts/, references/ or assets/, or delete it")
-        contract = sync.read(source / "contract.md") if (source / "contract.md").is_file() else ""
-        for variant in config["variants"]:
-            if variant not in present and f"No version for `{variant}`" not in contract:
-                report.error(where, f"no version for {variant}; write it, or say why in contract.md: 'No version for `{variant}`: reason'")
-        for needle in re.findall(r"^- contains: `(.+)`$", contract, re.M):
-            for variant in present:
-                if needle not in sync.read(source / f"{variant}.md"):
-                    report.error(f"{where}/{variant}.md", f"the contract requires the text `{needle}`")
+        for grade in [g for g in config["grades"] if g not in texts and (texts or not list(source.glob("*.old*.md")))]:
+            waiting = [v for v in sync.installed(config) if config["registry"][v]["grade"] == grade and v not in texts]
+            if waiting:
+                report.error(where, f"no {grade}.md, which {', '.join(waiting)} should read; write it. If such a model should not do this job, "
+                                    f"let its text say: 'This skill has {NO_VERSION}: REASON. Tell the user, and stop.'")
+
+
+def by_grade(config: dict) -> list:
+    """Every variant name, strongest grade first, and in a grade the text for all of its models first."""
+    names = config["registry"]
+    return sorted(names, key=lambda n: (config["grades"].index(names[n]["grade"]), n != names[n]["grade"]))
 
 
 def check_ignored(report: Report, root: Path, config: dict) -> None:
@@ -385,6 +473,15 @@ def check_lost_skills(report: Report, root: Path, config: dict) -> None:
                                  f"bring it back with `git checkout HEAD -- {folder}`")
 
 
+def check_put_aside(report: Report, root: Path, config: dict) -> None:
+    """Edited files that an upgrade renamed. In a project, check_notes and check_skills name those of the other folders."""
+    folders = ["tools", "format"]
+    if config.get("scope") == "user":
+        folders += sorted({"/".join(n.split("/")[:2]) for n in config.get("installed", {}) if n.startswith("skill-sources/")})
+    for path in sorted(p for folder in folders for p in (root / ".agents" / folder).rglob("*.old*") if p.is_file()):
+        report.warn(path.relative_to(root).as_posix(), "was edited here and put aside by an upgrade; move over what you still need, then delete it")
+
+
 def check_project(root: Path) -> Report:
     report = Report()
     if not (root / ".agents/agent-docs.json").is_file():
@@ -398,14 +495,17 @@ def check_project(root: Path) -> Report:
 
 
 def _check(report: Report, root: Path, config: dict) -> Report:
-    local = any(v["local"] for v in config["variants"].values())
+    if "registry" not in config:
+        report.error(".agents/agent-docs.json", "was written by an earlier version of agent-docs-by-model; run its install again")
+        return report
     if config.get("scope") != "user":
-        check_core(report, root, local)
-        check_notes(report, root, config, local)
+        check_core(report, root, config)
+        check_notes(report, root, config)
         check_claude(report, root, config)
         check_ignored(report, root, config)
         check_skills(report, root, config)
         check_lost_skills(report, root, config)
+    check_put_aside(report, root, config)
     changed, problems = sync.sync(root, check=True)
     for name in changed:
         report.error(name, "is out of date; run sync.py")

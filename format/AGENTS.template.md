@@ -6,12 +6,13 @@
 
 ## Ask first
 
-- {{Named action that needs the user's go-ahead}}; {{what it would affect}}.
+- Ask before {{named action}}, because {{what it would affect}}.
 
 ## Commands
 
-- {{Check one module or file}}: `{{exact command}}`
-- {{Full check before finishing}}: `{{exact command}}` ({{duration or requirement, if it matters}})
+- Quick check: `{{command for one module or file}}`. Passes when {{what the output shows}}.
+- Full check: `{{command}}`. Passes when {{what the output shows}}. {{If something it needs is missing: `other command`.}}
+- {{Another task}}: `{{exact command}}` ({{duration or requirement, if it matters}})
 
 ## Rules
 
@@ -28,5 +29,4 @@
 
 ## Done
 
-- {{Observable condition, such as "the module check passes for every changed module"}}.
-- The report says what changed, which commands ran with their result, and what was not checked.
+- The full check passes. {{What else can be seen when the work is finished}}.

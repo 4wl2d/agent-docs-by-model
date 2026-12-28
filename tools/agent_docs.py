@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Install agent docs and skills in the form each model reads best.
+"""Install agent docs and skills in the form that each grade of model needs.
 
-    agent_docs.py which                          this session's model, its variant, its skill files
+    agent_docs.py which                          this session's model: its variant, skill files and working notes
     agent_docs.py scan    [scope]                models used recently, by host and project
     agent_docs.py plan    [scope]                variants and files for each project; writes nothing
     agent_docs.py install --project PATH         write the format into a project
@@ -12,7 +12,8 @@
 scope: --project PATH (repeatable; default: the current folder) or --all
        --days N (default 30; give install the same N as plan), --full reads every
        transcript line, --json prints data
-install: --variant HOST=VARIANT (repeatable) replaces the choice made from usage
+install: --variant HOST=VARIANT (repeatable) replaces the choice made from usage for that host
+         --place MODEL=VARIANT (repeatable) places one model by hand; the project remembers it
 
 Python 3.9+ and git, no packages. Reads session metadata only: model, folder, time.
 """
@@ -67,19 +68,21 @@ def cmd_which(args) -> int:
     if not model:
         print("The running model could not be identified. If your model id is in your system prompt, "
               "run: agent_docs.py which --model ID")
-        print("Otherwise use variant hosted-standard, or local-medium for a local model.")
+        print("Otherwise add `--model unknown`, or `--model 7b` for a model that runs on this machine.")
         return 1
     found = registry.resolve(model)
-    print(f"model: {model}\nhost: {host or 'not looked up'}\nvariant: {found['variant']} ({found['fit']})")
+    print(f"model: {model}\nhost: {host or 'not looked up'}\nvariant: {found['variant']}\ngrade: {found['grade']}")
     if host == "claude-code":
         print("(a subagent sees the id of its main session; if your system prompt names another id, add --model ID)")
     if found["why"]:
-        print(f"why shared: {found['why']}")
+        print(f"why: {found['why']}")
+    if found["fit"] == "name":
+        print("placed by its name only; docs/grades.md says how to place it by what it does")
     print("skills written for you:")
-    for folder in sorted((registry.REPO / "skills").iterdir()):
-        path = folder / f"{found['variant']}.md"
-        if folder.is_dir():
-            print(f"  {path}" if path.is_file() else f"  {folder.name}: no version for this model, see {folder / 'contract.md'}")
+    for folder in sorted(p for p in (registry.REPO / "skills").iterdir() if p.is_dir()):
+        own = folder / f"{found['variant']}.md"
+        print(f"  {own if own.is_file() else folder / (found['grade'] + '.md')}")
+    print(f"\nHow you work best, here and in every project:\n\n{install.notes_for(found['variant']).strip()}")
     return 0
 
 
@@ -116,6 +119,18 @@ def _row(row) -> str:
             f"{row['subagent_sessions']} subagents, last {row['last_used']}")
 
 
+def old_skills() -> None:
+    """The skill that sent the agent here may itself be of an earlier version."""
+    try:
+        old = install.outdated(Path.home())
+    except SystemExit as damaged:
+        print(f"warning: {damaged}")
+        return
+    if old:
+        print(f"warning: the rollout skills in your home folder are of an earlier version of the format. Follow {registry.REPO / 'AGENTS.md'} "
+              "instead, and run `install --user` to renew them")
+
+
 def cmd_plan(args) -> int:
     for name in missing(args):
         print(f"{name}: this folder does not exist")
@@ -132,15 +147,19 @@ def cmd_plan(args) -> int:
         print(json.dumps({"projects": plans, "folders_not_planned": other,
                           "hosts": report["hosts"], "machine_models": report["models"]}, indent=2))
         return 0
+    old_skills()
     for host, entry in report["hosts"].items():
         if entry["status"] == "error":
-            print(f"warning: {host} could not be read: {entry['note']}")
+            print(f"warning: {host} could not be read: {entry['note']}" + (
+                f"; if a project is worked on there, add --variant {host}=VARIANT to install (which --model ID prints the variant)" if host in sync.HOSTS else ""))
     for text in widened(args):
         print(f"warning: {text}")
     for one in plans:
         print(f"{one['path']}{' (already installed)' if one['installed'] else ''}")
         if one["damaged"]:
             print(f"  {one['damaged']}")
+        elif install.outdated(Path(one["path"])):
+            print("  set up by an earlier version of the format; install renames what it wrote and says what is left to do")
         for host, variants in one["hosts"].items():
             print(f"  {host}: {', '.join(variants)}")
         if one["used"]:
@@ -155,7 +174,9 @@ def cmd_plan(args) -> int:
         for text in one["skipped"]:
             print(f"  skipped as rare: {text}")
         for model in one["unchecked"]:
-            print(f"  placed by name only: {model} -> {one['models'][model]['variant']}")
+            variant = one["models"][model]["variant"]
+            print(f"  placed by name only: {model} -> {variant}" +
+                  (f"; if it runs on the user's own hardware, add --place {model}=scripted to install" if variant == "stepwise" else ""))
         print(f"  AGENTS.md {one['files']['AGENTS.md']}, CLAUDE.md {one['files']['CLAUDE.md']}, "
               f"{len(one['own_skills'])} skill(s) of its own{': ' + ', '.join(one['own_skills']) if one['own_skills'] else ''}")
     for one in refused:
@@ -171,16 +192,26 @@ def cmd_plan(args) -> int:
     return 0
 
 
+def _placed(args) -> dict:
+    """The models of --place: id -> variant."""
+    placed = {}
+    for text in args.place or []:
+        model, _, variant = text.rpartition("=")
+        if not model or not registry.current(variant):
+            sys.exit(f"--place {text}: use MODEL=VARIANT\nvariants: {', '.join(registry.VARIANTS)}")
+        placed[notes.normalise(model)] = registry.current(variant)
+    return placed
+
+
 def _hosts(args, project: dict) -> dict:
-    if not args.variant:
-        return install.plan(project)["hosts"]
-    hosts = {}
-    for text in args.variant:
+    """The variants for each host: those of --variant where it names the host, else those of the models used."""
+    named = {}
+    for text in args.variant or []:
         host, _, variant = text.partition("=")
-        if host not in sync.HOSTS or variant not in registry.VARIANTS:
+        if host not in sync.HOSTS or not registry.current(variant):
             sys.exit(f"--variant {text}: use HOST=VARIANT\nhosts: {', '.join(sync.HOSTS)}\nvariants: {', '.join(registry.VARIANTS)}")
-        hosts.setdefault(host, []).append(variant)
-    return hosts
+        named[host] = list(dict.fromkeys([*named.get(host, []), registry.current(variant)]))
+    return {**install.plan(project, _placed(args))["hosts"], **named}
 
 
 def cmd_install(args) -> int:
@@ -208,6 +239,8 @@ def cmd_install(args) -> int:
                 sys.exit(f"{error}; nothing was installed")
     for text in widened(args):
         print(f"warning: {text}")
+    if not args.user:
+        old_skills()
     failed = False
     for root, hosts in targets:
         hosts = hosts or install.installed_hosts(root)      # without new sessions the earlier choice is refreshed
@@ -216,7 +249,7 @@ def cmd_install(args) -> int:
             failed = True
             continue
         copies = "" if args.user else install.save_copies(root)
-        written, kept, problems = install.install(root, hosts, user=args.user)
+        written, kept, problems = install.install(root, hosts, user=args.user, place=_placed(args))
         print(f"{root}: {', '.join(h + ' ' + '+'.join(v) for h, v in hosts.items())}")
         if not args.user and used[root]:
             print(f"  models used: {', '.join(used[root])}")
@@ -233,7 +266,7 @@ def cmd_install(args) -> int:
         for host in sorted(set(hosts) & set(HOST_NEEDS)):
             print(f"  for the user: {HOST_NEEDS[host]}")
         if not args.user:
-            print("  next: fill every {{slot}} in AGENTS.md and .agents/models/, then run check")
+            print("  next: write AGENTS.md as .agents/format/docs.md says, then run check")
     return 1 if failed else 0
 
 
@@ -281,6 +314,7 @@ def main() -> int:
     parser.add_argument("--days", type=int, default=30)
     parser.add_argument("--host", action="append", choices=list(scan.READERS))
     parser.add_argument("--variant", action="append")
+    parser.add_argument("--place", action="append")
     parser.add_argument("--model", default="")
     parser.add_argument("--full", action="store_true")
     parser.add_argument("--json", action="store_true")
