@@ -9,7 +9,7 @@ description: "Install agent docs and skills for the models in use. Use when aske
 
 **Proof:** `python3 REPO/tools/agent_docs.py check --project PATH` ends with `0 error(s)` for every project, and `git -C PATH status --short` shows no new changes outside Limits. Each line that the check lists as `not found in the new docs` or `not converted` is put right, or named in the report with the reason.
 
-`REPO` is a checkout of the repository this skill comes from. If you started from one, use it. Otherwise clone `https://github.com/4wl2d/agent-docs-by-model` into a new temporary folder. It needs Python 3.9 or later and git.
+`REPO` is a checkout of the repository this skill comes from. If you started from one, use it. Otherwise clone `https://github.com/4wl2d/4wl2d-doc-type` into a new temporary folder. It needs Python 3.9 or later and git.
 
 ## Limits
 

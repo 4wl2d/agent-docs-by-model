@@ -75,7 +75,7 @@ You are finished when the check passed after your last edit, or shows only error
 
 ## Install
 
-Clone `https://github.com/4wl2d/agent-docs-by-model` into a new temporary folder, called `REPO` here. `PATH` is the project folder. Run `python3 REPO/tools/agent_docs.py install --project PATH`. If the output asks for `--variant HOST=VARIANT`, or a model has to be added, run it with that option for your model and each other model the user names. `python3 REPO/tools/agent_docs.py which --model ID` prints the variant.
+Clone `https://github.com/4wl2d/4wl2d-doc-type` into a new temporary folder, called `REPO` here. `PATH` is the project folder. Run `python3 REPO/tools/agent_docs.py install --project PATH`. If the output asks for `--variant HOST=VARIANT`, or a model has to be added, run it with that option for your model and each other model the user names. `python3 REPO/tools/agent_docs.py which --model ID` prints the variant.
 
 If the user wants only the text, do not install. Do what `REPO/docs/without-install.md` says.
 

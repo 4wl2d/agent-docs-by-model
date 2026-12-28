@@ -31,7 +31,7 @@ What only some tasks need goes into an existing doc, with a line under `Where to
 
 ## If the project has no `.agents/agent-docs.json`
 
-The format is not installed. From a checkout of `https://github.com/4wl2d/agent-docs-by-model`, called `REPO`, run `python3 REPO/tools/agent_docs.py install --project PATH`. If it finds no sessions to choose from, add `--variant HOST=VARIANT` for your model and any others the user names; `python3 REPO/tools/agent_docs.py which --model ID` prints the variant. The same command adds a model later. If the user wants the text without an install, follow `REPO/docs/without-install.md`.
+The format is not installed. From a checkout of `https://github.com/4wl2d/4wl2d-doc-type`, called `REPO`, run `python3 REPO/tools/agent_docs.py install --project PATH`. If it finds no sessions to choose from, add `--variant HOST=VARIANT` for your model and any others the user names; `python3 REPO/tools/agent_docs.py which --model ID` prints the variant. The same command adds a model later. If the user wants the text without an install, follow `REPO/docs/without-install.md`.
 
 ## Report
 

@@ -280,7 +280,7 @@ def sync(root: Path, check: bool = False) -> tuple:
     """(changed paths, problems). With check=True nothing is written."""
     record, config = root / ".agents/agent-docs.json", manifest(root)
     if "registry" not in config:
-        return [], ["the format was installed by an earlier version of agent-docs-by-model; run its install again"]
+        return [], ["the format was installed by an earlier version of 4wl2d-doc-type; run its install again"]
     owned, wanted, edits = config.get("generated", {}), build(root, config), blocks(root, config)
     if not check:
         record.write_bytes(record.read_bytes())     # a refused write shows here, before anything has changed

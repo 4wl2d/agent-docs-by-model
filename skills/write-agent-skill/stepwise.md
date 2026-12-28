@@ -76,7 +76,7 @@ You are finished when every grade in use has its file, and the check passed afte
 
 ## Install
 
-Clone `https://github.com/4wl2d/agent-docs-by-model` into a new temporary folder, called `REPO`, and run `python3 REPO/tools/agent_docs.py install --project .`. If the output asks for `--variant HOST=VARIANT`, ask the user for the hosts and models, and run it again with one option for each. `python3 REPO/tools/agent_docs.py which --model ID` prints the variant. If the user wants only the skill, do not install. Do what `REPO/docs/without-install.md` says.
+Clone `https://github.com/4wl2d/4wl2d-doc-type` into a new temporary folder, called `REPO`, and run `python3 REPO/tools/agent_docs.py install --project .`. If the output asks for `--variant HOST=VARIANT`, ask the user for the hosts and models, and run it again with one option for each. `python3 REPO/tools/agent_docs.py which --model ID` prints the variant. If the user wants only the skill, do not install. Do what `REPO/docs/without-install.md` says.
 
 ## Report
 

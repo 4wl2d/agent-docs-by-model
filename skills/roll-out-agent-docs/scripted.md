@@ -9,7 +9,7 @@ Result: one project has an `AGENTS.md` in the shared format and working notes fo
 
 This version sets up one project in one session. If the user wants more, do the first one, and list the others in the report as open.
 
-`REPO` is the folder that holds `tools/agent_docs.py`. If this file lies in it, use it. Otherwise clone `https://github.com/4wl2d/agent-docs-by-model` into a new temporary folder. `PATH` is the project folder.
+`REPO` is the folder that holds `tools/agent_docs.py`. If this file lies in it, use it. Otherwise clone `https://github.com/4wl2d/4wl2d-doc-type` into a new temporary folder. `PATH` is the project folder.
 
 ## Limits
 

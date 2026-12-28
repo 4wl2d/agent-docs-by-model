@@ -1,4 +1,4 @@
-# Agent docs by model
+# 4wl2d doc type
 
 How to write project documentation and skills for AI coding agents, graded by how much the reading model works out by itself, and skills that let an agent install them in your projects.
 
@@ -8,7 +8,7 @@ The readers are agents, and they differ in what a text has to settle. A strong m
 
 Give an agent this repository and a prompt, for example:
 
-> Use https://github.com/4wl2d/agent-docs-by-model. Look at the recent threads from all models, see which models were used, and install the right skills and docs for them in this project.
+> Use https://github.com/4wl2d/4wl2d-doc-type. Look at the recent threads from all models, see which models were used, and install the right skills and docs for them in this project.
 
 "This project" can also be named projects or all projects. The agent starts at [AGENTS.md](AGENTS.md), finds the version for its own grade, and does the rest. It does not commit anything, so you can read the diff first. If an earlier version of this format is installed, the same prompt brings it up to date.
 

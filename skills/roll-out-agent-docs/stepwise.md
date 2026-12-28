@@ -21,7 +21,7 @@ description: "Install agent docs and skills for the models in use. Use when aske
 
 ## Step 1: Get the repository
 
-If this file lies in `skills/roll-out-agent-docs/` of a folder that also has `tools/agent_docs.py`, that folder is `REPO`. Otherwise clone `https://github.com/4wl2d/agent-docs-by-model` into a new temporary folder. If `python3 --version` shows less than 3.9, stop and tell the user.
+If this file lies in `skills/roll-out-agent-docs/` of a folder that also has `tools/agent_docs.py`, that folder is `REPO`. Otherwise clone `https://github.com/4wl2d/4wl2d-doc-type` into a new temporary folder. If `python3 --version` shows less than 3.9, stop and tell the user.
 
 ## Step 2: List the projects
 

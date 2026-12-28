@@ -1,4 +1,4 @@
-# Agent docs by model
+# 4wl2d doc type
 
 Formats, templates and skills for writing project docs and skills that AI coding agents read, graded by how much the reading model works out by itself.
 

@@ -12,7 +12,7 @@ import sync
 from sync import digest
 
 REPO = registry.REPO
-URL = "https://github.com/4wl2d/agent-docs-by-model"
+URL = "https://github.com/4wl2d/4wl2d-doc-type"
 PROJECT_SKILLS = ("write-agent-docs", "write-agent-skill")
 USER_SKILLS = ("roll-out-agent-docs", *PROJECT_SKILLS)
 TOOLS = ("notes.py", "sync.py", "check.py")

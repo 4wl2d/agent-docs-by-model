@@ -496,7 +496,7 @@ def check_project(root: Path) -> Report:
 
 def _check(report: Report, root: Path, config: dict) -> Report:
     if "registry" not in config:
-        report.error(".agents/agent-docs.json", "was written by an earlier version of agent-docs-by-model; run its install again")
+        report.error(".agents/agent-docs.json", "was written by an earlier version of 4wl2d-doc-type; run its install again")
         return report
     if config.get("scope") != "user":
         check_core(report, root, config)

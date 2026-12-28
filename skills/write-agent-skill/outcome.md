@@ -35,7 +35,7 @@ The generated skill takes the place of the old one under the same name, and `syn
 
 ## If the project has no `.agents/agent-docs.json`
 
-From a checkout of `https://github.com/4wl2d/agent-docs-by-model`, called `REPO`, run `python3 REPO/tools/agent_docs.py install --project PATH`. If it finds no sessions to choose from, add `--variant HOST=VARIANT` for your model and any others the user names; `python3 REPO/tools/agent_docs.py which --model ID` prints the variant. After an install `AGENTS.md` has to be written too, as `write-agent-docs` says. If the user wants only the skill and no install, follow `REPO/docs/without-install.md`.
+From a checkout of `https://github.com/4wl2d/4wl2d-doc-type`, called `REPO`, run `python3 REPO/tools/agent_docs.py install --project PATH`. If it finds no sessions to choose from, add `--variant HOST=VARIANT` for your model and any others the user names; `python3 REPO/tools/agent_docs.py which --model ID` prints the variant. After an install `AGENTS.md` has to be written too, as `write-agent-docs` says. If the user wants only the skill and no install, follow `REPO/docs/without-install.md`.
 
 ## Report
 
