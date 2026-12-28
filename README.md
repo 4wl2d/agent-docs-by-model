@@ -96,3 +96,7 @@ The scan reads the model, the folder and the time of a session from the stores l
 
 - The rules come from vendor documentation, host source code and published studies, all listed in [docs/evidence.md](docs/evidence.md). No one has measured these exact texts on these models. Studies of context files in general found better adherence to conventions, not more solved tasks, and disagree on cost.
 - What was tried with which model is recorded in [docs/evidence.md](docs/evidence.md#tried-here).
+
+## License
+
+[MIT](LICENSE)
